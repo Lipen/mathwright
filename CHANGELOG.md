@@ -9,7 +9,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
-- TeX row fast paths preserve explicit break hints, and OMML export reports break hints as losses.
+- TeX row fast paths preserve explicit break hints, empty rows report `break_hint_ignored`, and OMML export reports break hints as losses.
 
 ### Added
 

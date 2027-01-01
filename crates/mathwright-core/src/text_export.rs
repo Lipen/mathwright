@@ -467,6 +467,14 @@ impl TexWriter {
 
     fn write_break_hint(&mut self, node: &IrNode) {
         if let Some(hint) = node.presentation.break_before {
+            if matches!(&node.kind, NodeKind::Row { children } if children.is_empty()) {
+                self.loss(
+                    "break_hint_ignored",
+                    node,
+                    "break hint cannot attach to an empty row",
+                );
+                return;
+            }
             match hint {
                 mathwright_ir::BreakHint::Forbidden => self.command("nobreak"),
                 mathwright_ir::BreakHint::Allowed => self.command("allowbreak"),

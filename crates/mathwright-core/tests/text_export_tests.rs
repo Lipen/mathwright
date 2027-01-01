@@ -333,6 +333,44 @@ fn tex_export_keeps_break_hints_on_row_fast_paths() {
             .validate()
             .is_ok()
     );
+
+    let empty = with_hint(row(0, Vec::new()), BreakHint::Forbidden);
+    let empty_export = to_tex_document(&MathIrDocument::new(empty), &TextExportOptions::default());
+    assert!(!empty_export.text.contains("\\nobreak"));
+    assert_eq!(empty_export.losses.len(), 1);
+    assert_eq!(empty_export.losses[0].code, "break_hint_ignored");
+    assert!(
+        parse_tex(&empty_export.text, false)
+            .document
+            .validate()
+            .is_ok()
+    );
+
+    let empty_numerator = with_hint(row(2, Vec::new()), BreakHint::Allowed);
+    let fraction = node(
+        4,
+        NodeKind::Fraction {
+            numerator: Box::new(empty_numerator),
+            denominator: Box::new(identifier(5, "y")),
+        },
+    );
+    let empty_argument_export = to_tex_document(
+        &MathIrDocument::new(row(0, vec![fraction])),
+        &TextExportOptions::default(),
+    );
+    assert!(!empty_argument_export.text.contains("\\allowbreak"));
+    assert!(
+        empty_argument_export
+            .losses
+            .iter()
+            .any(|loss| loss.code == "break_hint_ignored")
+    );
+    assert!(
+        parse_tex(&empty_argument_export.text, false)
+            .document
+            .validate()
+            .is_ok()
+    );
 }
 
 #[test]
