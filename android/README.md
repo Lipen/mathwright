@@ -140,8 +140,9 @@ The base AAR stays free of Compose dependencies, and the expanded `demos/android
 The Reader tab starts without the sheet, and its header Listen button opens the collapsed bottom bar with Play or Pause, the current passage and Settings.
 Swipe the bar up or tap Settings to expand the Reader sheet with Previous, Play or Pause, Next, Stop, a speed button that opens a slider dialog with `0.5x`, `1x`, `1.5x` and `2x` presets, spoken-text disclosure and a compact voice row that opens a searchable picker dialog for filtered Android TextToSpeech voices.
 Swipe down or tap Collapse to return to the collapsed bar.
-Tapping a passage selects it or switches playback there.
-System Back closes the sheet before leaving the Reader screen, and the active passage is highlighted while playing.
+After Listen opens the reader, tapping a passage selects it or switches playback there whether the sheet is open or collapsed.
+Before that, taps do nothing and long-press text selection works as usual.
+System Back closes the sheet before leaving the Reader screen, and the active passage is highlighted once the reader has been opened through Listen.
 `SpeechHelper.availableVoices`, `selectedVoice` and `setVoice` expose and apply those engine voices.
 `MathText(selectable = true)` wraps prose in `SelectionContainer`.
 Compose 1.11 exposes no public selection-copy hook for inline content, so formula placeholders remain actionable through `onFormulaLongClick` while formula actions provide TeX copying.
