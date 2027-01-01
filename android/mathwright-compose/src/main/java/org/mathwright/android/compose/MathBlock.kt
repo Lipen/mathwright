@@ -1,7 +1,6 @@
 package org.mathwright.android.compose
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -17,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -158,9 +156,7 @@ fun MathBlock(
     val formulaModifier = modifier
         .then(
             if (onLongClick != null) {
-                Modifier.pointerInput(info, onLongClick) {
-                    detectTapGestures(onLongPress = { onLongClick(info) })
-                }
+                Modifier.formulaLongPress(info, onLongPress = { onLongClick(info) })
             } else {
                 Modifier
             },
