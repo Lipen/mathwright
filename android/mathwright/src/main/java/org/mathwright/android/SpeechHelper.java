@@ -199,7 +199,7 @@ public final class SpeechHelper implements AutoCloseable {
         }
         VoiceData loaded = loadVoices(active);
         synchronized (this) {
-            if (tts == active && ready && !closed && voiceCache == null) {
+            if (tts == active && ready && !closed && voiceCache == null && !loaded.voices.isEmpty()) {
                 voiceCache = List.copyOf(loaded.voices);
                 voiceLookup = loaded.lookup;
             }
@@ -214,15 +214,19 @@ public final class SpeechHelper implements AutoCloseable {
             if (tts == null || !ready || closed) {
                 return List.of();
             }
-            voiceCache = null;
-            voiceLookup = null;
             active = tts;
         }
         VoiceData loaded = loadVoices(active);
         synchronized (this) {
             if (tts == active && ready && !closed) {
-                voiceCache = List.copyOf(loaded.voices);
-                voiceLookup = loaded.lookup;
+                if (!loaded.voices.isEmpty()) {
+                    voiceCache = List.copyOf(loaded.voices);
+                    voiceLookup = loaded.lookup;
+                    return new ArrayList<>(loaded.voices);
+                }
+                if (voiceCache != null) {
+                    return new ArrayList<>(voiceCache);
+                }
             }
         }
         return loaded.voices;
@@ -293,7 +297,12 @@ public final class SpeechHelper implements AutoCloseable {
         if (voiceLookup != null) {
             match = voiceLookup.get(voiceName);
         } else {
-            var voices = tts.getVoices();
+            java.util.Set<android.speech.tts.Voice> voices;
+            try {
+                voices = tts.getVoices();
+            } catch (RuntimeException exception) {
+                return false;
+            }
             if (voices == null) {
                 return false;
             }
@@ -308,7 +317,11 @@ public final class SpeechHelper implements AutoCloseable {
         if (match == null) {
             return false;
         }
-        return tts.setVoice(match) == TextToSpeech.SUCCESS;
+        try {
+            return tts.setVoice(match) == TextToSpeech.SUCCESS;
+        } catch (RuntimeException exception) {
+            return false;
+        }
     }
 
     private boolean applyLanguage() {
