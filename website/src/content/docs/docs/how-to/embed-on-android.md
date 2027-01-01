@@ -62,7 +62,7 @@ It contains `classes.jar`, `AndroidManifest.xml`, `jni/arm64-v8a/libmathwright_f
 The optional Compose AAR at `android/mathwright-compose/build/outputs/aar/mathwright-compose-<version>-release.aar` contains `classes.jar`, `AndroidManifest.xml`, `README.md`, `LICENSE-MIT`, `LICENSE-APACHE` and `META-INF/mathwright-version.properties` without JNI libraries.
 Release AARs are attached to GitHub Releases and can also be built locally. `tools/check_android_aar.py` verifies the archive entries, class list, ELF machine types, JNI symbols, version metadata and the absence of permission requests. `tools/check_android_surface.py` keeps `ErrorCode`, `NativeBridge` and the Rust JNI exports aligned with `include/mathwright.h`.
 
-`demos/android/` is the reference application that consumes the release AARs as external file dependencies. It is organized into four tabs: Gallery presents static rendered specimens for judging vector glyph quality and layout, Reader demonstrates selectable `FormulaSpan` paragraphs aligned to the text baseline, Playground is an offline workbench with display and live inline `MathText` previews, TeX-first format-aware examples, export settings and formula actions, and About explains the demo and links to the project. See [Compose formulas inside paragraphs](../compose-formulas-in-paragraphs/) for the metric rules:
+`demos/android/` is the reference application that consumes the release AARs as external file dependencies. It is organized into four tabs: Gallery presents static rendered specimens for judging vector glyph quality and layout, Reader demonstrates selectable `MathText` paragraphs with a `TextToSpeech` mini-player, spoken-text disclosure and formula actions, Playground is an offline workbench with display and live inline `MathText` previews, TeX-first format-aware examples, export settings and formula actions, and About explains the demo and links to the project. See [Compose formulas inside paragraphs](../compose-formulas-in-paragraphs/) for the metric rules.
 
 ```sh
 cd android && ./gradlew :mathwright:assembleRelease :mathwright-compose:assembleRelease
@@ -160,7 +160,7 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 
 `speech(input, options)` returns `{ text, document, warnings }` where `document` is the neutral [`speech/1`](../../reference/schemas/) plan and `text` is basic English reference speech.
 It does not synthesize audio or choose a voice; the host passes the text to `TextToSpeech` or consumes `document` with its own speech engine.
-`speechResult(input, options)` returns the typed `SpeechResult`, and `SpeechHelper` owns one Android `TextToSpeech` instance, queues utterances until initialization completes and reports callbacks on the main thread.
+`speechResult(input, options)` returns the typed `SpeechResult`, and `SpeechHelper` owns one Android `TextToSpeech` instance, queues utterances until initialization completes, applies `setSpeechRate` and reports callbacks on the main thread.
 
 `MathwrightEngine` and `MathwrightScene` implement `AutoCloseable`, and repeated `close()` calls are safe.
 Closed engines and scenes reject further use with `IllegalStateException`.
@@ -176,8 +176,8 @@ The public types also include `EngineOptions`, `Limits`, `LimitsProfile`, `Reque
 `mathwright-compose` is an optional AAR that depends on the base Android host and provides `MathBlock`, inline `MathText` and `MathEditor`.
 Formulas are drawn as Compose paths from `draw-commands/1`, so they remain vector-sharp in light, dark and dynamic themes without WebView.
 The base AAR still has no Compose dependency.
-The expanded `demos/android/` app consumes both AARs and is organized around four roles: Gallery presents static rendered specimens, Reader demonstrates selectable inline and display formulas in running text, Playground is an offline workbench that connects the editor to display and live inline previews, format-aware examples, export settings and formula actions, and About explains the demo and links to the project.
-Long-pressing a Gallery specimen or tapping its Playground icon loads that formula into Playground, while Reader keeps inline and display formulas selectable so Copy copies their TeX source.
+The expanded `demos/android/` app consumes both AARs and is organized around four roles: Gallery presents static rendered specimens, Reader demonstrates selectable inline and display formulas with a TextToSpeech reader player and formula actions, Playground is an offline workbench that connects the editor to display and live inline previews, format-aware examples, export settings and formula actions, and About explains the demo and links to the project.
+Long-pressing a Gallery specimen or tapping its Playground icon loads that formula into Playground, while Reader keeps inline and display formulas selectable and adds read-aloud playback with speed control.
 Playground defaults to TeX, opens without focusing the editor or raising the keyboard, and replaces an untouched example with the same concept when the input format changes.
 The compact Quick Formula converter is reached from `ACTION_SEND`, `ACTION_PROCESS_TEXT` and the Quick Settings tile, while Playground shares PNG, SVG, TeX, UnicodeMath and MathML directly and exposes the same actions from long-press menus.
 

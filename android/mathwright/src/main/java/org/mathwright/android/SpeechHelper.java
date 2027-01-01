@@ -31,6 +31,7 @@ public final class SpeechHelper implements AutoCloseable {
     private boolean failed;
     private boolean closed;
     private Locale language = Locale.US;
+    private float speechRate = 1.0f;
     private SpeechResult pending;
     private Listener pendingListener;
     private Listener activeListener;
@@ -102,6 +103,25 @@ public final class SpeechHelper implements AutoCloseable {
         return applyLanguage();
     }
 
+    /**
+     * Sets the TextToSpeech speaking rate for subsequent utterances.
+     * Typical values are 0.75, 1.0, 1.25 and 1.5. The value is applied immediately when TTS is ready.
+     */
+    public synchronized void setSpeechRate(float rate) {
+        if (!Float.isFinite(rate) || rate <= 0.0f) {
+            throw new IllegalArgumentException("speech rate must be finite and positive");
+        }
+        speechRate = rate;
+        if (tts != null && ready && !closed) {
+            tts.setSpeechRate(rate);
+        }
+    }
+
+    /** Returns the configured speaking rate. */
+    public synchronized float speechRate() {
+        return speechRate;
+    }
+
     private boolean applyLanguage() {
         int result = tts.setLanguage(language);
         if (result == TextToSpeech.LANG_MISSING_DATA
@@ -155,6 +175,7 @@ public final class SpeechHelper implements AutoCloseable {
             utterance = "mathwright-" + utteranceIds.incrementAndGet();
             activeListener = callback;
             activeUtterance = utterance;
+            active.setSpeechRate(speechRate);
         }
         callback.onReady();
         if (result.text().isBlank()) {

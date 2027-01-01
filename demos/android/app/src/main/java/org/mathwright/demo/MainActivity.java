@@ -117,7 +117,7 @@ public final class MainActivity extends ComponentActivity {
             int fontId = engine.registerFont("latinmodern", font);
             engine.setDefaultMathFont(fontId);
             addPage("Gallery", R.drawable.ic_nav_gallery, buildGallery());
-            addPage("Reader", R.drawable.ic_nav_reading, buildReading());
+            addPage("Reader", R.drawable.ic_nav_reading, new ReaderPageView(this, engine));
             playgroundPage = new PlaygroundPageView(this, engine);
             addPage("Playground", R.drawable.ic_nav_playground, playgroundPage);
             addPage("About", R.drawable.ic_nav_about, buildAbout());
