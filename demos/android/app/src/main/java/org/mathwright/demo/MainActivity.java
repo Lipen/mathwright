@@ -15,14 +15,9 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.text.SpannableStringBuilder;
-import android.text.Spanned;
 import android.util.Log;
 import android.util.TypedValue;
-import android.view.ActionMode;
 import android.view.Gravity;
-import android.view.Menu;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.TouchDelegate;
 import android.view.ViewGroup;
@@ -39,12 +34,10 @@ import java.util.ArrayList;
 import java.util.List;
 import org.mathwright.android.BitmapHelper;
 import org.mathwright.android.FontLoader;
-import org.mathwright.android.FormulaSpan;
 import org.mathwright.android.InputFormat;
 import org.mathwright.android.LayoutOptions;
 import org.mathwright.android.MathwrightEngine;
 import org.mathwright.android.MathwrightScene;
-import org.mathwright.android.RequestOptions;
 import org.mathwright.android.RgbaImage;
 import org.mathwright.android.RgbaOptions;
 import org.mathwright.android.SceneMetrics;
@@ -62,7 +55,6 @@ public final class MainActivity extends ComponentActivity {
     private static final int ACCENT_SOFT = 0xFFE9F0FE;
     private static final int INK_RGBA = 0x11100DFF;
     private static final int ACCENT_RGBA = 0x2563EBFF;
-    private static final int ACTION_EDIT_FORMULA = 0x6D770001;
 
     private MathwrightEngine engine;
     private ViewPager2 pager;
@@ -314,30 +306,6 @@ public final class MainActivity extends ComponentActivity {
                         INK_RGBA));
 
         addFooter(content, "For selectable running text and inline formulas, open Reader.");
-        return scroll;
-    }
-
-    private ScrollView buildReading() throws Exception {
-        ScrollView scroll = page();
-        LinearLayout content = pageContent(scroll);
-        pageHeader(
-                content,
-                "READER",
-                "Selectable running text",
-                "A short article with inline formulas on the text baseline and display formulas in flow. "
-                        + "Select text or a display formula to copy its TeX source, or tap Edit to open "
-                        + "a selected formula in Playground.");
-
-        float textSizePx = spToPx(18f);
-        addParagraph(content, readingDiscriminantParagraph(textSizePx));
-        addDisplayFormula(content, "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}", 24f);
-        addParagraph(content, readingComplexParagraph(textSizePx));
-        addParagraph(content, readingSeriesParagraph(textSizePx));
-        addDisplayFormula(content, "e^x = \\sum_{n=0}^{\\infty} \\frac{x^n}{n!}", 24f);
-        addParagraph(content, readingGaussianParagraph(textSizePx));
-        addDisplayFormula(content, "\\int_{-\\infty}^{\\infty} e^{-x^2}\\, dx = \\sqrt{\\pi}", 24f);
-        addParagraph(content, readingLinearAlgebraParagraph(textSizePx));
-        addFooter(content, "Inline formulas sit on the text baseline, while selectable display formulas center in flow without cards.");
         return scroll;
     }
 
@@ -666,120 +634,6 @@ public final class MainActivity extends ComponentActivity {
         }
     }
 
-    private void addParagraph(LinearLayout content, CharSequence value) {
-        TextView paragraph = text("", 18f, INK, Typeface.DEFAULT);
-        paragraph.setLineSpacing(0f, 1.5f);
-        paragraph.setText(value);
-        paragraph.setTextIsSelectable(true);
-        attachSelectionActions(paragraph);
-        addWithTop(content, paragraph, 18);
-    }
-
-    private void addDisplayFormula(LinearLayout content, String tex, float sizeSp) throws Exception {
-        TextView view = text(tex, sizeSp, INK, Typeface.DEFAULT);
-        view.setIncludeFontPadding(false);
-        view.setGravity(Gravity.CENTER_HORIZONTAL);
-        view.setTextIsSelectable(true);
-        SpannableStringBuilder builder = new SpannableStringBuilder(tex);
-        builder.setSpan(
-                formulaSpan(tex, spToPx(sizeSp), true, true),
-                0,
-                tex.length(),
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        view.setText(builder);
-        attachSelectionActions(view);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(18);
-        params.bottomMargin = dp(4);
-        params.gravity = Gravity.CENTER_HORIZONTAL;
-        content.addView(view, params);
-    }
-
-    private void attachSelectionActions(TextView view) {
-        view.setCustomSelectionActionModeCallback(new ActionMode.Callback() {
-            @Override
-            public boolean onCreateActionMode(ActionMode mode, Menu menu) {
-                return true;
-            }
-
-            @Override
-            public boolean onPrepareActionMode(ActionMode mode, Menu menu) {
-                menu.removeItem(ACTION_EDIT_FORMULA);
-                if (isWholeFormula(view)) {
-                    menu.removeItem(android.R.id.selectAll);
-                }
-                String tex = selectedFormula(view);
-                if (tex != null) {
-                    MenuItem item = menu.add(Menu.NONE, ACTION_EDIT_FORMULA, Menu.NONE, "Edit");
-                    item.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-                }
-                return true;
-            }
-
-            @Override
-            public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
-                if (item.getItemId() != ACTION_EDIT_FORMULA) {
-                    return false;
-                }
-                String tex = selectedFormula(view);
-                mode.finish();
-                if (tex != null) {
-                    openInPlayground(tex);
-                }
-                return true;
-            }
-
-            @Override
-            public void onDestroyActionMode(ActionMode mode) {
-            }
-        });
-    }
-
-    private static boolean isWholeFormula(TextView view) {
-        CharSequence source = view.getText();
-        if (!(source instanceof Spanned) || source.length() == 0) {
-            return false;
-        }
-        FormulaSpan[] spans = ((Spanned) source).getSpans(0, source.length(), FormulaSpan.class);
-        if (spans == null || spans.length != 1) {
-            return false;
-        }
-        int start = ((Spanned) source).getSpanStart(spans[0]);
-        int end = ((Spanned) source).getSpanEnd(spans[0]);
-        return start == 0 && end == source.length();
-    }
-
-    private static String selectedFormula(TextView view) {
-        CharSequence source = view.getText();
-        if (!(source instanceof Spanned)) {
-            return null;
-        }
-        if (!view.hasSelection()) {
-            return null;
-        }
-        int start = Math.max(0, view.getSelectionStart());
-        int end = Math.min(source.length(), view.getSelectionEnd());
-        if (start > end) {
-            int swap = start;
-            start = end;
-            end = swap;
-        }
-        if (start == end) {
-            return null;
-        }
-        FormulaSpan[] spans = ((Spanned) source).getSpans(start, end, FormulaSpan.class);
-        if (spans == null || spans.length == 0) {
-            return null;
-        }
-        int spanStart = ((Spanned) source).getSpanStart(spans[0]);
-        int spanEnd = ((Spanned) source).getSpanEnd(spans[0]);
-        if (spanStart < 0 || spanEnd <= spanStart) {
-            return null;
-        }
-        return source.subSequence(spanStart, spanEnd).toString();
-    }
-
     private void addFooter(LinearLayout content, String value) {
         TextView footer = text(value, 12f, MUTED, Typeface.DEFAULT);
         footer.setLineSpacing(0f, 1.35f);
@@ -911,96 +765,6 @@ public final class MainActivity extends ComponentActivity {
             RgbaImage image = scene.renderRgba(new RgbaOptions(pxPerEm, colorRgba));
             return BitmapHelper.toBitmap(image);
         }
-    }
-
-    private CharSequence readingDiscriminantParagraph(float textSizePx) throws Exception {
-        SpannableStringBuilder builder = new SpannableStringBuilder();
-        builder.append("The discriminant ");
-        appendInlineFormula(builder, "b^2 - 4ac", textSizePx);
-        builder.append(" decides whether the roots of a quadratic are real, repeated or complex. "
-                + "A positive value gives two distinct real roots, zero gives one repeated root, "
-                + "and a negative value gives a complex conjugate pair. The closed form below "
-                + "collects both signs into a single expression.");
-        return builder;
-    }
-
-    private CharSequence readingComplexParagraph(float textSizePx) throws Exception {
-        SpannableStringBuilder builder = new SpannableStringBuilder();
-        builder.append("Complex roots appear as ");
-        appendInlineFormula(builder, "\\alpha \\pm i\\beta", textSizePx);
-        builder.append(" with ");
-        appendInlineFormula(builder, "\\beta = \\sqrt{4ac - b^2} / (2a)", textSizePx);
-        builder.append(". The same algebra links exponentials to trigonometry through ");
-        appendInlineFormula(builder, "e^{i\\theta} = \\cos\\theta + i\\sin\\theta", textSizePx);
-        builder.append(", so every root lies on a circle in the complex plane.");
-        return builder;
-    }
-
-    private CharSequence readingSeriesParagraph(float textSizePx) throws Exception {
-        SpannableStringBuilder builder = new SpannableStringBuilder();
-        builder.append("Series turn a smooth function into infinitely many simple terms. "
-                + "The exponential function converges for every real ");
-        appendInlineFormula(builder, "x", textSizePx);
-        builder.append(", and its Taylor expansion is shown below. Mathwright keeps baselines, "
-                + "scripts and delimiters in em units before any backend converts them to pixels, "
-                + "so inline formulas such as ");
-        appendInlineFormula(builder, "\\frac{1}{1 - x}", textSizePx);
-        builder.append(" share the paragraph line height with ordinary text.");
-        return builder;
-    }
-
-    private CharSequence readingGaussianParagraph(float textSizePx) throws Exception {
-        SpannableStringBuilder builder = new SpannableStringBuilder();
-        builder.append("Probability uses the same toolkit. A normal density with mean ");
-        appendInlineFormula(builder, "\\mu", textSizePx);
-        builder.append(" and variance ");
-        appendInlineFormula(builder, "\\sigma^2", textSizePx);
-        builder.append(" integrates to one over the whole real line, which yields the Gaussian integral below.");
-        return builder;
-    }
-
-    private CharSequence readingLinearAlgebraParagraph(float textSizePx) throws Exception {
-        SpannableStringBuilder builder = new SpannableStringBuilder();
-        builder.append("Linear algebra adds a second dimension. An eigenvector ");
-        appendInlineFormula(builder, "\\mathbf{x}", textSizePx);
-        builder.append(" satisfies ");
-        appendInlineFormula(builder, "A\\mathbf{x} = \\lambda\\mathbf{x}", textSizePx);
-        builder.append(", and the determinant of a matrix equals the product of its eigenvalues. "
-                + "Selecting across these paragraphs keeps text and formulas in one selection.");
-        return builder;
-    }
-
-    private void appendInlineFormula(
-            SpannableStringBuilder builder,
-            String tex,
-            float textSizePx)
-            throws Exception {
-        int start = builder.length();
-        builder.append(tex);
-        builder.setSpan(
-                formulaSpan(tex, textSizePx),
-                start,
-                builder.length(),
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-    }
-
-    private FormulaSpan formulaSpan(String tex, float textSizePx) throws Exception {
-        return formulaSpan(tex, textSizePx, false, false);
-    }
-
-    private FormulaSpan formulaSpan(
-            String tex,
-            float textSizePx,
-            boolean display,
-            boolean clamp) throws Exception {
-        return FormulaSpan.create(
-                engine,
-                tex,
-                new RequestOptions(InputFormat.TEX, display, null, null),
-                textSizePx,
-                INK_RGBA,
-                clamp ? maxFormulaWidth : 0,
-                clamp ? maxFormulaHeight : 0);
     }
 
     private void applySystemBarsInsets(View target, int padding) {
