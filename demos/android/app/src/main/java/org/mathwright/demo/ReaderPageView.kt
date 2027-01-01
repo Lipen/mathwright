@@ -978,150 +978,150 @@ private fun ReaderVoiceDialog(
                 modifier = Modifier.fillMaxWidth().height(420.dp),
                 contentPadding = PaddingValues(bottom = 12.dp),
             ) {
-        item {
-            Column {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "VOICE",
-                        color = Muted,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.2.sp,
-                    )
-                    Spacer(Modifier.weight(1f))
-                    if (voices.isNotEmpty()) {
-                        Text(
-                            text = "${filteredVoices.size} of ${voices.size} voices",
-                            color = Muted,
-                            fontSize = 11.sp,
-                        )
-                    }
-                }
-                Spacer(Modifier.height(4.dp))
-                if (voices.isNotEmpty()) {
-                    ReaderSearchField(
-                        value = query,
-                        onValueChange = { query = it },
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        ReaderOption(
-                            label = "English",
-                            selected = englishOnly,
-                            modifier = Modifier.weight(1f),
-                            description = "Filter to English voices",
-                            onClick = { englishOnly = true },
-                        )
-                        ReaderOption(
-                            label = "All languages",
-                            selected = !englishOnly,
-                            modifier = Modifier.weight(1f),
-                            description = "Show voices in all languages",
-                            onClick = { englishOnly = false },
-                        )
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        ReaderOption(
-                            label = "Offline",
-                            selected = offlineOnly,
-                            modifier = Modifier.weight(1f),
-                            description = "Filter to offline voices",
-                            onClick = { offlineOnly = true },
-                        )
-                        ReaderOption(
-                            label = "Include network",
-                            selected = !offlineOnly,
-                            modifier = Modifier.weight(1f),
-                            description = "Include voices that need a network connection",
-                            onClick = { offlineOnly = false },
-                        )
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-            }
-        }
-        if (voices.isEmpty()) {
-            item {
-                Column {
-                    Text(
-                        text = when {
-                            speechFailed -> "TextToSpeech failed to initialize."
-                            voicesLoading -> "Loading voices..."
-                            else -> "No voices reported by TextToSpeech."
-                        },
-                        color = Muted,
-                        fontSize = 13.sp,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    ReaderControl(
-                        label = "Refresh voices",
-                        modifier = Modifier.fillMaxWidth(),
-                        description = "Refresh TextToSpeech voices",
-                        onClick = onRefreshVoices,
-                    )
-                }
-            }
-        } else {
-            item {
-                ReaderVoiceRow(
-                    name = "System default",
-                    detail = "Engine default voice",
-                    selected = selectedVoice == null,
-                    onClick = { onVoiceSelected(null) },
-                )
-            }
-            if (selectedOutsideFilter != null) {
-                item(key = "selected-${selectedOutsideFilter.name()}") {
-                    ReaderVoiceRow(
-                        name = selectedOutsideFilter.name(),
-                        detail = readerVoiceDetails(selectedOutsideFilter),
-                        selected = true,
-                        onClick = { onVoiceSelected(selectedOutsideFilter.name()) },
-                    )
-                }
-            }
-            if (filteredVoices.isEmpty()) {
                 item {
                     Column {
-                        Text(
-                            text = "No voices match these filters.",
-                            color = Muted,
-                            fontSize = 13.sp,
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        ReaderControl(
-                            label = "Show all voices",
+                        Row(
                             modifier = Modifier.fillMaxWidth(),
-                            description = "Show voices without filters",
-                            onClick = {
-                                query = ""
-                                englishOnly = false
-                                offlineOnly = false
-                            },
-                        )
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "VOICE",
+                                color = Muted,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.2.sp,
+                            )
+                            Spacer(Modifier.weight(1f))
+                            if (voices.isNotEmpty()) {
+                                Text(
+                                    text = "${filteredVoices.size} of ${voices.size} voices",
+                                    color = Muted,
+                                    fontSize = 11.sp,
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        if (voices.isNotEmpty()) {
+                            ReaderSearchField(
+                                value = query,
+                                onValueChange = { query = it },
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                ReaderOption(
+                                    label = "English",
+                                    selected = englishOnly,
+                                    modifier = Modifier.weight(1f),
+                                    description = "Filter to English voices",
+                                    onClick = { englishOnly = true },
+                                )
+                                ReaderOption(
+                                    label = "All languages",
+                                    selected = !englishOnly,
+                                    modifier = Modifier.weight(1f),
+                                    description = "Show voices in all languages",
+                                    onClick = { englishOnly = false },
+                                )
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                ReaderOption(
+                                    label = "Offline",
+                                    selected = offlineOnly,
+                                    modifier = Modifier.weight(1f),
+                                    description = "Filter to offline voices",
+                                    onClick = { offlineOnly = true },
+                                )
+                                ReaderOption(
+                                    label = "Include network",
+                                    selected = !offlineOnly,
+                                    modifier = Modifier.weight(1f),
+                                    description = "Include voices that need a network connection",
+                                    onClick = { offlineOnly = false },
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
                     }
                 }
-            } else {
-                items(filteredVoices, key = { it.name() }) { voice ->
-                    ReaderVoiceRow(
-                        name = voice.name(),
-                        detail = readerVoiceDetails(voice),
-                        selected = selectedVoice == voice.name(),
-                        onClick = { onVoiceSelected(voice.name()) },
-                    )
+                if (voices.isEmpty()) {
+                    item {
+                        Column {
+                            Text(
+                                text = when {
+                                    speechFailed -> "TextToSpeech failed to initialize."
+                                    voicesLoading -> "Loading voices..."
+                                    else -> "No voices reported by TextToSpeech."
+                                },
+                                color = Muted,
+                                fontSize = 13.sp,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            ReaderControl(
+                                label = "Refresh voices",
+                                modifier = Modifier.fillMaxWidth(),
+                                description = "Refresh TextToSpeech voices",
+                                onClick = onRefreshVoices,
+                            )
+                        }
+                    }
+                } else {
+                    item {
+                        ReaderVoiceRow(
+                            name = "System default",
+                            detail = "Engine default voice",
+                            selected = selectedVoice == null,
+                            onClick = { onVoiceSelected(null) },
+                        )
+                    }
+                    if (selectedOutsideFilter != null) {
+                        item(key = "selected-${selectedOutsideFilter.name()}") {
+                            ReaderVoiceRow(
+                                name = selectedOutsideFilter.name(),
+                                detail = readerVoiceDetails(selectedOutsideFilter),
+                                selected = true,
+                                onClick = { onVoiceSelected(selectedOutsideFilter.name()) },
+                            )
+                        }
+                    }
+                    if (filteredVoices.isEmpty()) {
+                        item {
+                            Column {
+                                Text(
+                                    text = "No voices match these filters.",
+                                    color = Muted,
+                                    fontSize = 13.sp,
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                ReaderControl(
+                                    label = "Show all voices",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    description = "Show voices without filters",
+                                    onClick = {
+                                        query = ""
+                                        englishOnly = false
+                                        offlineOnly = false
+                                    },
+                                )
+                            }
+                        }
+                    } else {
+                        items(filteredVoices, key = { it.name() }) { voice ->
+                            ReaderVoiceRow(
+                                name = voice.name(),
+                                detail = readerVoiceDetails(voice),
+                                selected = selectedVoice == voice.name(),
+                                onClick = { onVoiceSelected(voice.name()) },
+                            )
+                        }
+                    }
                 }
-            }
-        }
             }
         },
         confirmButton = {
