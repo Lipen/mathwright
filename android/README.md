@@ -139,7 +139,7 @@ The base AAR stays free of Compose dependencies, and the expanded `demos/android
 `SpeechHelper` owns one `TextToSpeech` instance, parses `speech/1` through `SpeechResult`, queues an utterance until initialization completes, applies `setSpeechRate` and reports start, done and error callbacks on the main thread.
 The Reader tab has a Listen button in its header that opens a `READER PLAYER` sheet backed by `SpeechHelper` for play, pause, stop, previous and next passage navigation, speed cycling and spoken-text disclosure.
 Tapping a passage selects it or switches playback there, playback keeps running when the sheet closes, and the header button shows Playing while active.
-A `Settings` action inside the player opens a separate `READER SETTINGS` sheet with speed choices and voices reported by the Android TextToSpeech engine.
+A `Settings` action inside the player opens a single `READER SETTINGS` sheet with speed choices and voices reported by the Android TextToSpeech engine, filtered to English offline voices by default with search, language and network toggles.
 `SpeechHelper.availableVoices`, `selectedVoice` and `setVoice` expose and apply those engine voices.
 `MathText(selectable = true)` wraps prose in `SelectionContainer`.
 Compose 1.11 exposes no public selection-copy hook for inline content, so formula placeholders remain actionable through `onFormulaLongClick` while formula actions provide TeX copying.

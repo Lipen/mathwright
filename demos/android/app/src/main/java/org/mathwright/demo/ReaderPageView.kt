@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -42,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -667,6 +670,33 @@ private fun ReaderSettingsPanel(
     onRefreshVoices: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var query by remember { mutableStateOf("") }
+    var englishOnly by remember { mutableStateOf(true) }
+    var offlineOnly by remember { mutableStateOf(true) }
+    val trimmedQuery = query.trim()
+    val filteredVoices = remember(voices, trimmedQuery, englishOnly, offlineOnly) {
+        voices
+            .filter { voice ->
+                (!englishOnly || voice.locale().startsWith("en", ignoreCase = true)) &&
+                    (!offlineOnly || !voice.requiresNetwork()) &&
+                    (
+                        trimmedQuery.isEmpty() ||
+                            voice.name().contains(trimmedQuery, ignoreCase = true) ||
+                            readerVoiceDetails(voice).contains(trimmedQuery, ignoreCase = true)
+                        )
+            }
+            .sortedWith(
+                compareBy<SpeechHelper.VoiceInfo> { it.requiresNetwork() }
+                    .thenByDescending { it.quality() }
+                    .thenBy { it.locale() }
+                    .thenBy { it.name() },
+            )
+    }
+    val selectedVoiceInfo = voices.firstOrNull { it.name() == selectedVoice }
+    val selectedOutsideFilter = selectedVoiceInfo?.takeIf { info ->
+        filteredVoices.none { it.name() == info.name() }
+    }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxWidth()
@@ -718,20 +748,85 @@ private fun ReaderSettingsPanel(
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                Text(
-                    text = "VOICE",
-                    color = Muted,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.2.sp,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "VOICE",
+                        color = Muted,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.2.sp,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    if (voices.isNotEmpty()) {
+                        Text(
+                            text = "${filteredVoices.size} of ${voices.size}",
+                            color = Muted,
+                            fontSize = 11.sp,
+                        )
+                    }
+                }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "Voices come from the Android TextToSpeech engine installed on this device.",
+                    text = if (voices.isEmpty()) {
+                        "Voices come from the Android TextToSpeech engine installed on this device."
+                    } else {
+                        "The device TextToSpeech engine reports ${voices.size} voices across languages " +
+                            "and network modes. Reader starts with English offline voices."
+                    },
                     color = Muted,
                     fontSize = 12.sp,
                     lineHeight = 17.sp,
                 )
+                if (voices.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    ReaderSearchField(
+                        value = query,
+                        onValueChange = { query = it },
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        ReaderOption(
+                            label = "English",
+                            selected = englishOnly,
+                            modifier = Modifier.weight(1f),
+                            description = "Filter to English voices",
+                            onClick = { englishOnly = true },
+                        )
+                        ReaderOption(
+                            label = "All languages",
+                            selected = !englishOnly,
+                            modifier = Modifier.weight(1f),
+                            description = "Show voices in all languages",
+                            onClick = { englishOnly = false },
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        ReaderOption(
+                            label = "Offline",
+                            selected = offlineOnly,
+                            modifier = Modifier.weight(1f),
+                            description = "Filter to offline voices",
+                            onClick = { offlineOnly = true },
+                        )
+                        ReaderOption(
+                            label = "Include network",
+                            selected = !offlineOnly,
+                            modifier = Modifier.weight(1f),
+                            description = "Include voices that need a network connection",
+                            onClick = { offlineOnly = false },
+                        )
+                    }
+                }
                 Spacer(Modifier.height(8.dp))
             }
         }
@@ -765,15 +860,97 @@ private fun ReaderSettingsPanel(
                     onClick = { onVoiceSelected(null) },
                 )
             }
-            items(voices) { voice ->
-                ReaderVoiceRow(
-                    name = voice.name(),
-                    detail = readerVoiceDetails(voice),
-                    selected = selectedVoice == voice.name(),
-                    onClick = { onVoiceSelected(voice.name()) },
-                )
+            if (selectedOutsideFilter != null) {
+                item(key = "selected-${selectedOutsideFilter.name()}") {
+                    ReaderVoiceRow(
+                        name = selectedOutsideFilter.name(),
+                        detail = readerVoiceDetails(selectedOutsideFilter),
+                        selected = true,
+                        onClick = { onVoiceSelected(selectedOutsideFilter.name()) },
+                    )
+                }
+            }
+            if (filteredVoices.isEmpty()) {
+                item {
+                    Column {
+                        Text(
+                            text = "No voices match these filters.",
+                            color = Muted,
+                            fontSize = 13.sp,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        ReaderControl(
+                            label = "Reset filters",
+                            modifier = Modifier.fillMaxWidth(),
+                            description = "Reset voice filters",
+                            onClick = {
+                                query = ""
+                                englishOnly = true
+                                offlineOnly = true
+                            },
+                        )
+                    }
+                }
+            } else {
+                items(filteredVoices, key = { it.name() }) { voice ->
+                    ReaderVoiceRow(
+                        name = voice.name(),
+                        detail = readerVoiceDetails(voice),
+                        selected = selectedVoice == voice.name(),
+                        onClick = { onVoiceSelected(voice.name()) },
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun ReaderSearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+) {
+    Surface(
+        shape = RectangleShape,
+        color = Card,
+        border = BorderStroke(1.dp, Border),
+    ) {
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = TextStyle(color = Ink, fontSize = 13.sp),
+            cursorBrush = SolidColor(Accent),
+            modifier = Modifier.fillMaxWidth(),
+            decorationBox = { innerTextField ->
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        if (value.isEmpty()) {
+                            Text(
+                                text = "Search voice name or locale",
+                                color = Muted,
+                                fontSize = 13.sp,
+                            )
+                        }
+                        innerTextField()
+                    }
+                    if (value.isNotEmpty()) {
+                        Text(
+                            text = "Clear",
+                            color = Accent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier
+                                .clickable { onValueChange("") }
+                                .padding(start = 8.dp),
+                        )
+                    }
+                }
+            },
+        )
     }
 }
 
