@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use mathwright_font::{Diagnostic, FontSet, MathFontProvider, MathwrightError};
+use mathwright_font::{Diagnostic, FontSet, MathwrightError};
 use mathwright_ir::{MathIrDocument, NodeId, SourceSpan};
 use mathwright_model::BlockId;
 use mathwright_scene::{Color, PathCmd, Scene, SceneItem};
@@ -13,7 +13,8 @@ use crate::ir::{AtomClass, Expr};
 use crate::limits::Limits;
 
 use super::{
-    Box, BuildCtx, Layout, MU_EM, SPACE_CLASS, SPACING_TABLE, class_index, layout_scene, model,
+    Box, BuildCtx, Layout, MU_EM, SPACE_CLASS, SPACING_TABLE, apply_transparent_wrapper,
+    class_index, layout_scene, model,
 };
 
 /// Schema identifier for the inline fragment result.
@@ -183,41 +184,14 @@ fn root_row<'a>(
     let mut root_block_id = None;
     let mut current = expr;
     loop {
+        if let Some(body) = apply_transparent_wrapper(current, ctx, provider) {
+            current = body;
+            continue;
+        }
         match current {
             Expr::BlockTag { block_id, body } => {
                 root_block_id.get_or_insert(*block_id);
                 ctx.block_id = Some(*block_id);
-                current = body;
-            }
-            Expr::FontStyle { body, style } => {
-                ctx.style = Some(*style);
-                current = body;
-            }
-            Expr::Color { color, body } => {
-                ctx.color = Some(*color);
-                current = body;
-            }
-            Expr::SizeMode {
-                body,
-                display,
-                script_level,
-                cramped,
-            } => {
-                ctx.display = *display;
-                ctx.script_level = *script_level;
-                ctx.scale = provider.script_scale(*script_level);
-                ctx.cramped = *cramped;
-                current = body;
-            }
-            Expr::Cramped { body } => {
-                ctx.cramped = true;
-                current = body;
-            }
-            Expr::Scale { body, factor } => {
-                ctx.scale *= *factor;
-                current = body;
-            }
-            Expr::Class { body, .. } => {
                 current = body;
             }
             Expr::Row { atoms } => {
@@ -333,7 +307,7 @@ fn build_fragments(
             InlineBreakPriority::Priority
         } else if right_class == class_index(AtomClass::Bin) {
             InlineBreakPriority::Good
-        } else if atoms[index].is_space() {
+        } else if atoms[index].is_space() && built[index].0.width >= 0.0 {
             InlineBreakPriority::Allowed
         } else {
             InlineBreakPriority::Forbidden

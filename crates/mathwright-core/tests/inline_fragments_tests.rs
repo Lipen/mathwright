@@ -171,6 +171,10 @@ fn negative_space_stays_in_geometry_without_negative_total_width() {
     let fragments = request(r"a\!b");
     assert_eq!(fragments.fragments.len(), 3);
     assert!(fragments.fragments[1].width < 0.0);
+    assert_eq!(
+        fragments.gaps[1].break_before,
+        InlineBreakPriority::Forbidden
+    );
     let layout = engine
         .layout_input(br"a\!b", InputFormat::Tex, LayoutOptions::default())
         .unwrap();
@@ -187,7 +191,11 @@ fn negative_space_stays_in_geometry_without_negative_total_width() {
 #[test]
 fn root_presentation_wrappers_still_split_the_root_row() {
     let engine = engine_with_lm();
-    for tex in [r"\mathbf{a+b=c}", r"\color{red}{a+b=c}"] {
+    for tex in [
+        r"\mathbf{a+b=c}",
+        r"\color{red}{a+b=c}",
+        r"{\displaystyle a+b=c}",
+    ] {
         let fragments = engine
             .layout_inline_fragments_request(
                 tex.as_bytes(),
@@ -227,6 +235,33 @@ fn root_presentation_wrappers_still_split_the_root_row() {
             );
         }
     }
+}
+
+#[test]
+fn styled_group_among_root_atoms_stays_atomic() {
+    let fragments = request(r"\mathbf{a+b=c}+d");
+    assert_eq!(fragments.fragments.len(), 3);
+    assert_eq!(fragments.gaps.len(), 2);
+    assert!(!fragments.fragments[0].paths.is_empty());
+}
+
+#[test]
+fn fragments_match_full_layout_geometry_for_unicodemath() {
+    let engine = engine_with_lm();
+    let input = b"a+b=c";
+    let request = LayoutRequestOptions::from_request(
+        RequestOptions::new().with_format(InputFormat::UnicodeMath),
+    );
+    let fragments = engine
+        .layout_inline_fragments_request(input, &request)
+        .unwrap();
+    let layout = engine
+        .layout_input(input, InputFormat::UnicodeMath, LayoutOptions::default())
+        .unwrap();
+    assert!(fragments.fragments.len() > 1);
+    assert!((fragments.width - layout.scene.width).abs() < 1e-9);
+    assert!((fragments.ascent - layout.scene.ascent).abs() < 1e-9);
+    assert!((fragments.descent - layout.scene.descent).abs() < 1e-9);
 }
 
 #[test]

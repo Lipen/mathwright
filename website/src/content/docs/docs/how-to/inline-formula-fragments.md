@@ -9,7 +9,8 @@ Use `inlineFragments` when an inline formula is too long for one line and the ho
 
 Only the root `Row` is split.
 Fractions, radicals, scripts, delimiters, environments, accents and text runs stay atomic, so a single fragment may still be wider than the host line.
-Transparent root style wrappers such as `\mathbf{...}` and `\color{...}{...}` are unwrapped, so the root row still splits.
+Transparent root style wrappers such as `\mathbf{...}` and `\color{...}{...}` are unwrapped when the wrapper is the only root atom, so the root row still splits.
+A styled group that sits among several root atoms stays atomic, because only the root `Row` is split.
 The host decides how to handle that overflow.
 Fragment `width` is a signed advance width: explicit negative spacing such as `\!` produces a fragment with a negative width, while the total formula `width` is clamped at zero like ordinary layout.
 
@@ -31,8 +32,9 @@ Paths use root `em` units with y pointing down from the fragment top-left, so th
 The host scales paths by its own `pxPerEm` and places each fragment top-left at `baselineY - fragment.ascent * pxPerEm`.
 
 `break_before` is one of `forbidden`, `allowed`, `good` or `priority`.
-A break before a top-level relation has `priority`, a break before a top-level binary operator has `good`, and a break after an explicit `Space` has `allowed`.
+A break before a top-level relation has `priority`, a break before a top-level binary operator has `good`, and a break after a non-negative explicit `Space` has `allowed`.
 Every other gap is `forbidden`.
+This intentionally differs from TeX's after-relation penalty and keeps operators at the start of wrapped lines.
 Break priorities do not depend on the paragraph width and are deterministic for the same input, font, preamble, limits and layout version.
 
 ## JavaScript

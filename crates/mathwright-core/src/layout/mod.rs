@@ -402,6 +402,48 @@ pub(crate) fn class_index(class: AtomClass) -> usize {
 
 pub(crate) const SPACE_CLASS: usize = 8;
 
+/// Applies one transparent formatting wrapper to the build context.
+///
+/// Returns the wrapped body when `expr` is a wrapper that only changes context.
+pub(crate) fn apply_transparent_wrapper<'a>(
+    expr: &'a Expr,
+    ctx: &mut BuildCtx,
+    provider: &MathFont,
+) -> Option<&'a Expr> {
+    match expr {
+        Expr::FontStyle { body, style } => {
+            ctx.style = Some(*style);
+            Some(body)
+        }
+        Expr::Color { color, body } => {
+            ctx.color = Some(*color);
+            Some(body)
+        }
+        Expr::SizeMode {
+            body,
+            display,
+            script_level,
+            cramped,
+        } => {
+            ctx.display = *display;
+            ctx.script_level = *script_level;
+            ctx.scale = provider.script_scale(*script_level);
+            ctx.cramped = *cramped;
+            Some(body)
+        }
+        Expr::Cramped { body } => {
+            ctx.cramped = true;
+            Some(body)
+        }
+        Expr::Scale { body, factor } => {
+            ctx.scale *= *factor;
+            Some(body)
+        }
+        Expr::Class { body, .. } => Some(body),
+        _ => None,
+    }
+}
+
 /// Shared layout state.
 pub(crate) struct Layout<'a> {
     pub fonts: &'a FontSet,
@@ -449,6 +491,10 @@ impl<'a> Layout<'a> {
     }
 
     pub(crate) fn build(&mut self, expr: &Expr, ctx: &BuildCtx) -> Result<Box, MathwrightError> {
+        let mut next = *ctx;
+        if let Some(body) = apply_transparent_wrapper(expr, &mut next, self.provider) {
+            return self.build(body, &next);
+        }
         match expr {
             Expr::BlockTag { block_id, body } => {
                 let mut next = *ctx;
@@ -507,34 +553,6 @@ impl<'a> Layout<'a> {
                 over,
             } => self.build_brace(body, annotation.as_deref(), *over, ctx),
             Expr::Text { value, style } => Ok(self.build_text(value, style, ctx)),
-            Expr::FontStyle { body, style } => {
-                let mut next = *ctx;
-                next.style = Some(*style);
-                self.build(body, &next)
-            }
-            Expr::SizeMode {
-                body,
-                display,
-                script_level,
-                cramped,
-            } => {
-                let mut next = *ctx;
-                next.display = *display;
-                next.script_level = *script_level;
-                next.scale = self.provider.script_scale(*script_level);
-                next.cramped = *cramped;
-                self.build(body, &next)
-            }
-            Expr::Cramped { body } => {
-                let mut next = *ctx;
-                next.cramped = true;
-                self.build(body, &next)
-            }
-            Expr::Scale { body, factor } => {
-                let mut next = *ctx;
-                next.scale = ctx.scale * *factor;
-                self.build(body, &next)
-            }
             Expr::Space { em } => Ok(Box::plain(em * ctx.scale, 0.0, 0.0, Vec::new())),
             Expr::Environment {
                 kind,
@@ -600,12 +618,12 @@ impl<'a> Layout<'a> {
                 above,
                 below,
             } => self.build_stretchy_arrow(*symbol, above, below.as_deref(), ctx),
-            Expr::Color { color, body } => {
-                let mut next = *ctx;
-                next.color = Some(*color);
-                self.build(body, &next)
-            }
-            Expr::Class { body, .. } => self.build(body, ctx),
+            Expr::FontStyle { .. }
+            | Expr::SizeMode { .. }
+            | Expr::Cramped { .. }
+            | Expr::Scale { .. }
+            | Expr::Color { .. }
+            | Expr::Class { .. } => unreachable!("transparent wrappers are handled above"),
         }
     }
 
