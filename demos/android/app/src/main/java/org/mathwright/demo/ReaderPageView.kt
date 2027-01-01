@@ -184,6 +184,9 @@ private fun readerSpeedLabel(rate: Float): String {
     }
 }
 
+private fun snapSpeechRate(rate: Float): Float =
+    (rate.coerceIn(0.5f, 2.0f) * 10f).roundToInt() / 10f
+
 class ReaderPageView(context: Context, private val engine: MathwrightEngine) : FrameLayout(context) {
     init {
         val compose = ComposeView(context)
@@ -315,8 +318,15 @@ private fun ReaderScreen(engine: MathwrightEngine) {
         speakIndex(currentIndex, token)
     }
 
+    fun previewSpeechRate(rate: Float) {
+        val snapped = snapSpeechRate(rate)
+        if (snapped == speechRate) return
+        speechRate = snapped
+        speech.setSpeechRate(snapped)
+    }
+
     fun applySpeechRate(rate: Float) {
-        val snapped = ((rate.coerceIn(0.5f, 2.0f) * 10f).roundToInt() / 10f)
+        val snapped = snapSpeechRate(rate)
         if (snapped == speechRate) return
         speechRate = snapped
         speech.setSpeechRate(snapped)
@@ -500,6 +510,8 @@ private fun ReaderScreen(engine: MathwrightEngine) {
     if (showSpeedDialog) {
         ReaderSpeedDialog(
             speechRate = speechRate,
+            onRateChanged = { previewSpeechRate(it) },
+            onRateChangeFinished = { restartPlayback() },
             onRateSelected = { applySpeechRate(it) },
             onDismiss = { showSpeedDialog = false },
         )
@@ -989,6 +1001,8 @@ private fun ReaderSettingsPanel(
 @Composable
 private fun ReaderSpeedDialog(
     speechRate: Float,
+    onRateChanged: (Float) -> Unit,
+    onRateChangeFinished: () -> Unit,
     onRateSelected: (Float) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -1015,7 +1029,8 @@ private fun ReaderSpeedDialog(
                 Spacer(Modifier.height(6.dp))
                 Slider(
                     value = speechRate,
-                    onValueChange = onRateSelected,
+                    onValueChange = onRateChanged,
+                    onValueChangeFinished = onRateChangeFinished,
                     valueRange = 0.5f..2.0f,
                     steps = 14,
                     colors = SliderDefaults.colors(
