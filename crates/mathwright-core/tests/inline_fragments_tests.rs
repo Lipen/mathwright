@@ -332,6 +332,53 @@ fn fragments_match_full_layout_geometry_across_tex_corpus() {
 }
 
 #[test]
+fn explicit_break_hints_override_fragment_priorities() {
+    let forbid_plus = request(r"a\nobreak+b");
+    assert_eq!(
+        forbid_plus.gaps[0].break_before,
+        InlineBreakPriority::Forbidden
+    );
+    let allow_b = request(r"a\allowbreak b");
+    assert_eq!(allow_b.gaps[0].break_before, InlineBreakPriority::Allowed);
+    let allow_rel = request(r"a\allowbreak=b");
+    assert_eq!(allow_rel.gaps[0].break_before, InlineBreakPriority::Allowed);
+    let forbid_rel = request(r"a\nobreak=b");
+    assert_eq!(
+        forbid_rel.gaps[0].break_before,
+        InlineBreakPriority::Forbidden
+    );
+    let forbid_unary = request(r"a+\nobreak -b");
+    assert_eq!(
+        forbid_unary.gaps[1].break_before,
+        InlineBreakPriority::Forbidden
+    );
+}
+
+#[test]
+fn explicit_break_hints_control_display_wrap() {
+    let engine = engine_with_lm();
+    let wrap = WrapOptions::from_em(1.0).unwrap();
+    let plain = engine
+        .layout_request(
+            b"a+b+c",
+            &LayoutRequestOptions::new()
+                .with_display(true)
+                .with_wrap(wrap),
+        )
+        .unwrap();
+    assert!(plain.scene.groups.len() > 1);
+    let protected = engine
+        .layout_request(
+            br"a\nobreak+b\nobreak+c",
+            &LayoutRequestOptions::new()
+                .with_display(true)
+                .with_wrap(wrap),
+        )
+        .unwrap();
+    assert_eq!(protected.scene.groups.len(), 1);
+}
+
+#[test]
 fn fragments_reject_display_wrap_options() {
     let engine = engine_with_lm();
     let mut options =

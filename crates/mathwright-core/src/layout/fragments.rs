@@ -242,18 +242,23 @@ fn atom_source_span(
     reverse_blocks: &BTreeMap<BlockId, NodeId>,
 ) -> Option<SourceSpan> {
     let mut current = atom;
-    while let Expr::BlockTag { block_id, body } = current {
-        if let Some(node_id) = reverse_blocks.get(block_id)
-            && let Some(entry) = document
-                .source_map
-                .iter()
-                .find(|entry| entry.node_id == *node_id)
-        {
-            return Some(entry.span);
+    loop {
+        match current {
+            Expr::BreakBefore { body, .. } => current = body,
+            Expr::BlockTag { block_id, body } => {
+                if let Some(node_id) = reverse_blocks.get(block_id)
+                    && let Some(entry) = document
+                        .source_map
+                        .iter()
+                        .find(|entry| entry.node_id == *node_id)
+                {
+                    return Some(entry.span);
+                }
+                current = body;
+            }
+            _ => return None,
         }
-        current = body;
     }
-    None
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -303,7 +308,12 @@ fn build_fragments(
         let gap = spacing(classes[index], classes[index + 1], size);
         total_width += gap;
         let right_class = classes[index + 1];
-        let priority = if right_class == class_index(AtomClass::Rel) {
+        let priority = if let Some(hint) = crate::layout::break_hint(&atoms[index + 1]) {
+            match hint {
+                mathwright_ir::BreakHint::Forbidden => InlineBreakPriority::Forbidden,
+                mathwright_ir::BreakHint::Allowed => InlineBreakPriority::Allowed,
+            }
+        } else if right_class == class_index(AtomClass::Rel) {
             InlineBreakPriority::Priority
         } else if right_class == class_index(AtomClass::Bin) {
             InlineBreakPriority::Good

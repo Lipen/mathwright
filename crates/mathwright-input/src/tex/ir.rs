@@ -2,7 +2,7 @@
 
 #![allow(dead_code)]
 
-use mathwright_ir::{IrColor as Color, SourceSpan, StrikeKind, TextStyle};
+use mathwright_ir::{BreakHint, IrColor as Color, SourceSpan, StrikeKind, TextStyle};
 
 /// TeX-frontend alphabet style, internal to the TeX parser.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -450,6 +450,13 @@ pub enum Expr {
         /// Body expression.
         body: Box<Expr>,
     },
+    /// Explicit line-break hint attached to the next atom.
+    BreakBefore {
+        /// Break control.
+        hint: BreakHint,
+        /// Decorated expression.
+        body: Box<Expr>,
+    },
     /// Source span wrapper around a newly parsed construct.
     Spanned {
         /// Original byte span in the input.
@@ -490,6 +497,7 @@ impl Expr {
             Expr::StretchyArrow { .. } => AtomClass::Rel,
             Expr::Color { body, .. } => body.class(),
             Expr::Class { class, .. } => *class,
+            Expr::BreakBefore { body, .. } => body.class(),
             Expr::Spanned { body, .. } => body.class(),
         }
     }
@@ -507,6 +515,7 @@ impl Expr {
             Expr::FontStyle { body, .. } => body.default_limits(),
             Expr::SizeMode { body, .. } => body.default_limits(),
             Expr::Class { body, .. } => body.default_limits(),
+            Expr::BreakBefore { body, .. } => body.default_limits(),
             Expr::Spanned { body, .. } => body.default_limits(),
             _ => false,
         }
@@ -516,6 +525,7 @@ impl Expr {
     pub fn is_space(&self) -> bool {
         match self {
             Expr::Space { .. } => true,
+            Expr::BreakBefore { body, .. } => body.is_space(),
             Expr::Spanned { body, .. } => body.is_space(),
             _ => false,
         }

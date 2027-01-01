@@ -699,6 +699,12 @@ fn lower_node<'a>(
             body: Box::new(expr),
         };
     }
+    if let Some(hint) = node.presentation.break_before {
+        expr = Expr::BreakBefore {
+            hint,
+            body: Box::new(expr),
+        };
+    }
     Ok(expr)
 }
 

@@ -98,7 +98,8 @@
         "cross": { "type": ["boolean", "null"] },
         "angle": { "type": ["number", "null"] },
         "stroke_width": { "type": ["number", "null"] },
-        "stroke_color": { "type": ["object", "null"] }
+        "stroke_color": { "type": ["object", "null"] },
+        "break_before": { "enum": ["forbidden", "allowed", null] }
       }
     },
     "node": {

@@ -440,6 +440,22 @@ pub(crate) fn apply_transparent_wrapper<'a>(
             Some(body)
         }
         Expr::Class { body, .. } => Some(body),
+        Expr::BreakBefore { body, .. } => Some(body),
+        _ => None,
+    }
+}
+
+/// Returns an explicit break hint attached to an atom, if any.
+pub(crate) fn break_hint(expr: &Expr) -> Option<mathwright_ir::BreakHint> {
+    match expr {
+        Expr::BreakBefore { hint, .. } => Some(*hint),
+        Expr::BlockTag { body, .. }
+        | Expr::Class { body, .. }
+        | Expr::FontStyle { body, .. }
+        | Expr::Color { body, .. }
+        | Expr::SizeMode { body, .. }
+        | Expr::Cramped { body }
+        | Expr::Scale { body, .. } => break_hint(body),
         _ => None,
     }
 }
@@ -623,7 +639,10 @@ impl<'a> Layout<'a> {
             | Expr::Cramped { .. }
             | Expr::Scale { .. }
             | Expr::Color { .. }
-            | Expr::Class { .. } => unreachable!("transparent wrappers are handled above"),
+            | Expr::Class { .. }
+            | Expr::BreakBefore { .. } => {
+                unreachable!("transparent wrappers are handled above")
+            }
         }
     }
 
@@ -839,11 +858,17 @@ impl<'a> Layout<'a> {
         let rel_class = class_index(AtomClass::Rel);
         let bin_class = class_index(AtomClass::Bin);
         let break_before = |index: usize| -> bool {
-            index > 0
-                && index < atoms.len()
-                && (classes[index] == rel_class
-                    || classes[index] == bin_class
-                    || atoms[index - 1].is_space())
+            if index == 0 || index >= atoms.len() {
+                return false;
+            }
+            match break_hint(&atoms[index]) {
+                Some(mathwright_ir::BreakHint::Forbidden) => return false,
+                Some(mathwright_ir::BreakHint::Allowed) => return true,
+                None => {}
+            }
+            classes[index] == rel_class
+                || classes[index] == bin_class
+                || atoms[index - 1].is_space()
         };
         let spacing = |left: usize, right: usize| -> f64 {
             let level = SPACING_TABLE[left][right] as usize;

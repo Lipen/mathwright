@@ -3,7 +3,7 @@
 //! The parser consumes pure TeX math without `$` delimiters and produces an internal TeX AST.
 //! Every error carries a byte offset into the original input.
 
-use mathwright_ir::{IrColor as Color, MathRole, SourceSpan, StrikeKind, TextStyle};
+use mathwright_ir::{BreakHint, IrColor as Color, MathRole, SourceSpan, StrikeKind, TextStyle};
 
 use crate::contract::InputFormat;
 use crate::error::InputError;
@@ -98,6 +98,7 @@ struct ParsedAtom {
 
 enum Step {
     None,
+    BreakHint(BreakHint),
     Style { display: bool, script_level: u8 },
     ColorSwitch(Color),
     Atom(Option<ParsedAtom>),
@@ -378,6 +379,7 @@ impl<'a> Parser<'a> {
         }
         let sequence_start = self.at;
         let mut atoms: Vec<ParsedAtom> = Vec::new();
+        let mut pending_break: Option<BreakHint> = None;
         while self.at < self.src.len() {
             if stop_right && self.at_right_command() {
                 break;
@@ -434,6 +436,10 @@ impl<'a> Parser<'a> {
             let atom_start = self.at;
             match self.parse_atom(depth)? {
                 Step::None => continue,
+                Step::BreakHint(hint) => {
+                    pending_break = Some(hint);
+                    continue;
+                }
                 Step::Style {
                     display,
                     script_level,
@@ -446,12 +452,19 @@ impl<'a> Parser<'a> {
                     let rest =
                         self.parse_sequence(stop, stop_right, allow_infix, allow_middle, depth)?;
                     self.ctx = previous;
+                    let mut expr = Expr::SizeMode {
+                        body: Box::new(rest),
+                        display,
+                        script_level,
+                    };
+                    if let Some(hint) = pending_break.take() {
+                        expr = Expr::BreakBefore {
+                            hint,
+                            body: Box::new(expr),
+                        };
+                    }
                     atoms.push(ParsedAtom {
-                        expr: Expr::SizeMode {
-                            body: Box::new(rest),
-                            display,
-                            script_level,
-                        },
+                        expr,
                         class: AtomClass::Ord,
                     });
                     break;
@@ -460,13 +473,17 @@ impl<'a> Parser<'a> {
                     let rest =
                         self.parse_sequence(stop, stop_right, allow_infix, allow_middle, depth)?;
                     let class = rest.class();
-                    atoms.push(ParsedAtom {
-                        expr: Expr::Color {
-                            color,
-                            body: Box::new(rest),
-                        },
-                        class,
-                    });
+                    let mut expr = Expr::Color {
+                        color,
+                        body: Box::new(rest),
+                    };
+                    if let Some(hint) = pending_break.take() {
+                        expr = Expr::BreakBefore {
+                            hint,
+                            body: Box::new(expr),
+                        };
+                    }
+                    atoms.push(ParsedAtom { expr, class });
                     break;
                 }
                 Step::Atom(None) => continue,
@@ -483,6 +500,12 @@ impl<'a> Parser<'a> {
                     }
                     if !matches!(atom.expr, Expr::Spanned { .. }) {
                         atom.expr = self.spanned_range(atom_start, self.at, atom.expr);
+                    }
+                    if let Some(hint) = pending_break.take() {
+                        atom.expr = Expr::BreakBefore {
+                            hint,
+                            body: Box::new(atom.expr),
+                        };
                     }
                     atoms.push(atom);
                 }
@@ -611,6 +634,9 @@ impl<'a> Parser<'a> {
                     Ok(parser.empty_expr(at))
                 }
                 Step::Atom(None) | Step::None => Err(parser.err("missing argument", start)),
+                Step::BreakHint(_) => {
+                    Err(parser.err("break control must be followed by an atom", start))
+                }
                 Step::Style { .. } | Step::ColorSwitch(_) => {
                     Err(parser.err("style command is not an argument", start))
                 }
@@ -907,6 +933,12 @@ impl<'a> Parser<'a> {
         }
         if command_str == "limits" || command_str == "nolimits" {
             return Ok(Step::None);
+        }
+        if command_str == "nobreak" {
+            return Ok(Step::BreakHint(BreakHint::Forbidden));
+        }
+        if command_str == "allowbreak" {
+            return Ok(Step::BreakHint(BreakHint::Allowed));
         }
         let big = if vocabulary::big_delimiter_scale(command_str).is_some() {
             Some((command_str.to_string(), None))

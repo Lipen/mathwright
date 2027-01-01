@@ -35,6 +35,10 @@ The host scales paths by its own `pxPerEm` and places each fragment top-left at 
 A break before a top-level relation has `priority`, a break before a top-level binary operator has `good`, and a break after a non-negative explicit `Space` has `allowed`.
 Every other gap is `forbidden`.
 This intentionally differs from TeX's after-relation penalty and keeps operators at the start of wrapped lines.
+TeΧ authors can control the next break point explicitly with `\nobreak` to forbid it and `\allowbreak` to mark it as an ordinary allowed break.
+An explicit hint overrides the automatic priority for the gap before the following atom.
+The same hints affect opt-in display wrapping.
+
 Break priorities do not depend on the paragraph width and are deterministic for the same input, font, preamble, limits and layout version.
 
 ## JavaScript

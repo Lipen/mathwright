@@ -395,6 +395,7 @@ impl Writer {
                 self.out.push_str("</mstyle>");
             }
             Expr::Class { body, .. } => self.write_expr(body),
+            Expr::BreakBefore { body, .. } => self.write_expr(body),
         }
     }
 

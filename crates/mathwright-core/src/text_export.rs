@@ -464,6 +464,12 @@ impl TexWriter {
     }
 
     fn write_atom(&mut self, node: &IrNode) {
+        if let Some(hint) = node.presentation.break_before {
+            match hint {
+                mathwright_ir::BreakHint::Forbidden => self.command("nobreak"),
+                mathwright_ir::BreakHint::Allowed => self.command("allowbreak"),
+            }
+        }
         self.record_nonwrapping_losses(node);
         let color = node.presentation.color;
         let variant = node.presentation.variant;
@@ -2686,6 +2692,13 @@ impl UnicodeMathWriter {
                 "cramped_ignored",
                 node,
                 "UnicodeMath subset has no cramped style",
+            );
+        }
+        if presentation.break_before.is_some() {
+            self.loss(
+                "break_hint_ignored",
+                node,
+                "UnicodeMath subset has no explicit line-break control",
             );
         }
     }

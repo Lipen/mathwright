@@ -265,6 +265,19 @@ fn tex_export_elides_redundant_mathord_for_unary_binary_operators() {
 }
 
 #[test]
+fn tex_export_preserves_explicit_break_controls() {
+    let parsed = parse_tex(r"a+\nobreak b\allowbreak=c", false);
+    let export = to_tex_document(&parsed.document, &TextExportOptions::default());
+    assert!(export.text.contains("\\nobreak"));
+    assert!(export.text.contains("\\allowbreak"));
+    let reparsed = parse_tex(&export.text, false);
+    assert_eq!(
+        strip_node_metadata(&serde_json::to_value(&parsed.document).unwrap()),
+        strip_node_metadata(&serde_json::to_value(&reparsed.document).unwrap())
+    );
+}
+
+#[test]
 fn tex_export_covers_tex_subset_constructs_without_losses() {
     let engine = engine_with_lm();
     let formulas = [

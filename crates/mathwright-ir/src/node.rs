@@ -104,6 +104,16 @@ impl TextStyle {
     };
 }
 
+/// Explicit line-break control attached to a Math IR node.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BreakHint {
+    /// A break before the decorated node is forbidden.
+    Forbidden,
+    /// A break before the decorated node is allowed as an ordinary break.
+    Allowed,
+}
+
 /// Explicitness of limits placement on scripts.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -433,6 +443,9 @@ pub struct Presentation {
     /// Explicit `Strike` stroke width in `em`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stroke_width: Option<f64>,
+    /// Explicit break control before this node, overriding automatic break priorities.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub break_before: Option<BreakHint>,
     /// Explicit `Strike` stroke color.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stroke_color: Option<IrColor>,

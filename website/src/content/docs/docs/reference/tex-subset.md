@@ -21,6 +21,10 @@ The `default`, `strict` and `all` profiles are described in `capabilities.inputs
 
 The math symbol battery includes the common Greek alphabet, operators, relations, arrows, sets, logic, geometry and `AMS`/`amssymb` single-glyph commands whose glyphs exist in bundled Latin Modern Math.
 
+Explicit break controls `\nobreak` and `\allowbreak` attach a `Presentation.break_before` hint to the following atom.
+`\nobreak` makes the gap before that atom forbidden, while `\allowbreak` marks it as an ordinary allowed break.
+For inline fragments and display wrapping the explicit hint overrides the automatic break priority; other layout paths ignore it without changing geometry.
+
 ## Fractions and roots
 
 - `\frac{a}{b}`, `\dfrac{a}{b}` and `\tfrac{a}{b}`.

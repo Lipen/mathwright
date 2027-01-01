@@ -25,6 +25,11 @@ fn expr_to_node_with_span(
         node.span = Some(*span);
         return node;
     }
+    if let Expr::BreakBefore { hint, body } = expr {
+        let mut node = expr_to_node_with_span(body, next_id, inherited_span);
+        node.presentation.break_before = Some(*hint);
+        return node;
+    }
     if let Expr::Frac {
         num,
         den,
@@ -229,6 +234,7 @@ fn expr_to_node_with_span(
             role: role_from_atom(*class),
             body: Box::new(expr_to_node(body, next_id)),
         },
+        Expr::BreakBefore { .. } => unreachable!("break hints are handled before allocation"),
         Expr::Spanned { .. } => unreachable!("spanned expressions are handled before allocation"),
     };
     let mut node = IrNode::new(id, kind);

@@ -1,7 +1,7 @@
 //! Expression IR produced by the TeX parser and consumed by layout.
 
 use mathwright_font::{MathStyle, TextStyle};
-use mathwright_ir::StrikeKind;
+use mathwright_ir::{BreakHint, StrikeKind};
 use mathwright_model::BlockId;
 use mathwright_scene::Color;
 
@@ -489,6 +489,13 @@ pub enum Expr {
         /// Body expression.
         body: Box<Expr>,
     },
+    /// Explicit line-break hint attached to this expression.
+    BreakBefore {
+        /// Break control.
+        hint: BreakHint,
+        /// Decorated expression.
+        body: Box<Expr>,
+    },
     /// Internal block-owner marker used by layout when building Scene bindings.
     BlockTag {
         /// Owning model block identifier.
@@ -533,13 +540,14 @@ impl Expr {
             Expr::Class { class, .. } => *class,
             Expr::Attach { base, .. } => base.class(),
             Expr::BlockTag { body, .. } => body.class(),
+            Expr::BreakBefore { body, .. } => body.class(),
         }
     }
 
-    /// Returns the first expression inside any internal block tag.
+    /// Returns the first expression inside any internal block or break tag.
     pub fn untag(&self) -> &Expr {
         match self {
-            Expr::BlockTag { body, .. } => body.untag(),
+            Expr::BlockTag { body, .. } | Expr::BreakBefore { body, .. } => body.untag(),
             other => other,
         }
     }
@@ -561,6 +569,7 @@ impl Expr {
             Expr::Attach { base, .. } => base.default_limits(),
             Expr::Class { body, .. } => body.default_limits(),
             Expr::BlockTag { body, .. } => body.default_limits(),
+            Expr::BreakBefore { body, .. } => body.default_limits(),
             _ => false,
         }
     }
@@ -568,7 +577,7 @@ impl Expr {
     /// Returns `true` when the expression is an explicit space atom.
     pub fn is_space(&self) -> bool {
         match self {
-            Expr::BlockTag { body, .. } => body.is_space(),
+            Expr::BlockTag { body, .. } | Expr::BreakBefore { body, .. } => body.is_space(),
             _ => matches!(self, Expr::Space { .. }),
         }
     }
