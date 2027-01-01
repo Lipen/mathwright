@@ -83,7 +83,7 @@ import "@mathwright/wasm/element";
 | `format` | Input format, defaulting to `tex` |
 | `display` | Boolean display style |
 | `fit` | Display overflow mode: `scroll` by default, or `scale` to shrink to the container width |
-| `wrap-width` | Optional display root row wrapping width in `em` |
+| `wrap-width` | Optional display root row wrapping width in `em`; requires `display` |
 | `color` | CSS color; defaults to inherited `currentColor` |
 | `font-url` | Optional custom OpenType MATH font URL |
 | `text-font-url` | Optional whitespace-separated ordered text font URL chain for `\text{}` |
@@ -95,7 +95,7 @@ import "@mathwright/wasm/element";
 | `aria-label` | Optional accessible name |
 
 - The element renders one SVG inside shadow DOM and shares one WASM engine and font cache across all elements on a page.
-- Display formulas scroll horizontally by default, while `fit="scale"` shrinks them to the container width and `wrap-width` enables opt-in greedy line breaking of the root display row at top-level operators and explicit spaces.
+- Display formulas scroll horizontally by default, while `fit="scale"` shrinks them to the container width and `wrap-width` with `display` enables opt-in greedy line breaking of the root display row at top-level operators and explicit spaces.
 - Inline formulas remain width-fitted for baseline alignment.
 - The bundled Latin Modern Math font loads lazily on first render.
 - `text-font-url` registers an ordered chain of OTF or TTF text fonts for `\text{}` without replacing the math font.
@@ -130,7 +130,7 @@ const html = await renderFormulaHtml("\\R^n", {
 ```
 
 - `renderFormulaSvg` returns deterministic SVG, MathML Core, canonical TeX, `measurements/1` in `em` and warnings.
-- `renderFormulaSvg` and `renderFormulaHtml` accept `wrapWidth` in `em` to enable opt-in root display row line breaking.
+- `renderFormulaSvg` and `renderFormulaHtml` accept `wrapWidth` in `em` with `display: true` to enable opt-in root display row line breaking.
 - `renderFormulaHtml` returns a `<mathwright-formula>` host with a declarative shadow root and source text fallback, and the browser element hydrates it without an initial WASM or font request.
 - `renderFormulaHtml` accepts `selectable: true` to include the same `aria-hidden` layer in the server-rendered shadow root, and `copy: "source" | "unicodemath"` selects its content instead of canonical TeX.
 - Custom server fonts are passed as `Uint8Array` bytes together with `fontUrl` when needed.

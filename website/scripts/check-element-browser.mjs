@@ -234,6 +234,11 @@ await assert.rejects(
   "SSR rejects non-positive wrapWidth",
 );
 await assert.rejects(
+  () => ssr.renderFormulaHtml("x+y", { wrapWidth: 8 }),
+  (error) => error.name === "MathwrightError" && error.code === "invalid_argument",
+  "SSR rejects wrapWidth without display",
+);
+await assert.rejects(
   () => ssr.renderFormulaHtml("x", { fit: "bogus" }),
   (error) => error.name === "MathwrightError" && error.code === "invalid_argument",
   "SSR rejects unknown fit modes",
@@ -1658,7 +1663,18 @@ try {
       invalidError = { name: error.name, code: error.code };
     }
     invalid.remove();
-    return { state, invalidError };
+    const inlineWrap = document.createElement("mathwright-formula");
+    inlineWrap.source = "x+y";
+    inlineWrap.setAttribute("wrap-width", "8");
+    document.querySelector("#app").append(inlineWrap);
+    let inlineWrapError = null;
+    try {
+      await inlineWrap.render();
+    } catch (error) {
+      inlineWrapError = { name: error.name, code: error.code };
+    }
+    inlineWrap.remove();
+    return { state, invalidError, inlineWrapError };
   }, wrapTex);
   assert.equal(wrapState.state.attribute, "8");
   assert.equal(wrapState.state.property, 8);
@@ -1668,6 +1684,8 @@ try {
   assert.ok(wrapState.state.measuredWidth <= 8.01, "measure reflects wrapped width");
   assert.equal(wrapState.invalidError?.name, "MathwrightError");
   assert.equal(wrapState.invalidError?.code, "invalid_argument");
+  assert.equal(wrapState.inlineWrapError?.name, "MathwrightError");
+  assert.equal(wrapState.inlineWrapError?.code, "invalid_argument");
   ok("display row wrapping");
 
   const preambleState = await page.evaluate(async ({ operatorPreamble, oversizedPreamble }) => {

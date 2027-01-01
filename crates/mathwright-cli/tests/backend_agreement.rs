@@ -6,7 +6,8 @@ use std::sync::Arc;
 
 use mathwright::{
     Color, Engine, FontData, LayoutOptions, PdfOptions, RasterBackend, RasterOptions,
-    RenderOptions, SvgBackend, SvgOptions, render_pdf, render_scene, scene_to_commands,
+    RenderOptions, RequestOptions, SvgBackend, SvgOptions, WrapOptions, render_pdf, render_scene,
+    scene_to_commands,
 };
 use mathwright_render::{
     ColorMode, DrawOptions, DrawPaint, DrawUnits, scene_to_commands_with_options,
@@ -137,4 +138,63 @@ fn one_scene_drives_svg_pdf_rgba_and_canvas_with_consistent_geometry() {
         item.fill.as_deref() == Some("currentColor")
             || item.stroke.as_deref() == Some("currentColor")
     }));
+}
+
+#[test]
+fn wrapped_scene_drives_all_backends_with_multiline_geometry() {
+    let engine = engine_with_lm();
+    let formula = r"\sum_{k=1}^{n}\frac{\alpha_k \beta_k}{\gamma_k + \delta_k} = \frac{\sum_{k=1}^{n}\alpha_k \beta_k}{1 + \sum_{k=1}^{n}\gamma_k \delta_k} + \frac{\sum_{j=1}^{m}\lambda_j \mu_j}{\sum_{j=1}^{m}\rho_j \sigma_j}";
+    let request = RequestOptions::new()
+        .with_display(true)
+        .with_wrap(WrapOptions::from_em(16.0).unwrap());
+    let output = engine.layout_request(formula.as_bytes(), &request).unwrap();
+    assert!(
+        output.scene.groups.len() > 1,
+        "wrapped scene has multiple line groups"
+    );
+    output.scene.validate().unwrap();
+    let scene = &output.scene;
+    let fonts = engine.fonts();
+    let px_per_em = 24.0;
+    let render_options = RenderOptions {
+        px_per_em,
+        default_color: Color::BLACK,
+        viewport: None,
+        color_mode: ColorMode::Resolved,
+    };
+    let svg = render_scene(
+        scene,
+        fonts,
+        SvgBackend::new(SvgOptions::default()),
+        &render_options,
+    )
+    .unwrap();
+    assert!(svg.starts_with("<svg"));
+    assert!(svg.contains("<path"));
+    let pdf = render_pdf(
+        scene,
+        fonts,
+        &PdfOptions {
+            pt_per_em: px_per_em,
+            ..PdfOptions::default()
+        },
+    )
+    .unwrap();
+    assert!(pdf.starts_with(b"%PDF-"));
+    let image = render_scene(
+        scene,
+        fonts,
+        RasterBackend::new(RasterOptions::default()),
+        &render_options,
+    )
+    .unwrap();
+    assert!(
+        (image.height as f64 - (scene.ascent + scene.descent) * px_per_em).abs() <= 2.0,
+        "raster height {} disagrees with wrapped scene height {}",
+        image.height,
+        (scene.ascent + scene.descent) * px_per_em
+    );
+    let commands = scene_to_commands(scene, fonts, &render_options).unwrap();
+    assert!((commands.height - image.height as f64).abs() <= 2.0);
+    assert!(!commands.items.is_empty());
 }

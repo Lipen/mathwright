@@ -1513,6 +1513,14 @@ fn wrap_keeps_atomic_nested_structures_whole() {
 }
 
 #[test]
+fn wrap_requires_display_style() {
+    let engine = engine_with_lm();
+    let request = RequestOptions::new().with_wrap(WrapOptions::from_em(8.0).unwrap());
+    let error = engine.layout_request(b"a+b", &request).unwrap_err();
+    assert!(matches!(error, MathwrightError::InvalidArgument { .. }));
+}
+
+#[test]
 fn wrap_breaks_at_explicit_spaces_and_rejects_zero_width() {
     let engine = engine_with_lm();
     let tex = r"a \quad b \quad c";

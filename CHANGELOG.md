@@ -10,7 +10,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Added
 
 - Added `fit="scale"` to `<mathwright-formula>` and `fit` to `renderFormulaHtml` and `renderFormulaSvg` so display formulas can shrink to the container width.
-- Added opt-in `wrap-width` display row wrapping in core layout, WASM, `<mathwright-formula>` and SSR `wrapWidth`, with greedy breaks at top-level relations, binary operators and explicit spaces.
+- Added opt-in `wrap-width` display row wrapping in core layout, WASM, `<mathwright-formula>` and SSR `wrapWidth`, with greedy breaks at top-level relations, binary operators and explicit spaces. `wrap-width` requires `display` and is rejected on inline formulas.
 - Added an interactive display overflow demo at `/demos/overflow/` and `/ru/demos/overflow/` with column width presets, scroll, scale and line-breaking modes, and live width metrics.
 
 ### Changed

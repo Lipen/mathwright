@@ -1254,6 +1254,11 @@ pub(crate) fn layout_scene(
     display: bool,
     wrap: Option<WrapOptions>,
 ) -> Result<RawLayoutOutput, MathwrightError> {
+    if wrap.is_some() && !display {
+        return Err(MathwrightError::invalid_argument(
+            "wrap requires display style",
+        ));
+    }
     let provider = fonts
         .default_math()
         .ok_or_else(|| MathwrightError::font("no default math font registered"))?;
