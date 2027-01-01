@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use mathwright_core::{Engine, LayoutOptions};
+use mathwright_core::{Engine, InputFormat, LayoutOptions, LayoutRequestOptions, RequestOptions};
 use mathwright_font::FontData;
 use mathwright_render::{
     ColorMode, DrawOptions, DrawPaint, DrawUnits, Rect, RenderOptions, scene_to_commands,
@@ -563,4 +563,38 @@ fn serialized_commands_use_snake_case_fields_without_camel_case_aliases() {
     assert_eq!(em_value["units"], "em");
     assert_eq!(em_value["paint"], "theme");
     assert!(em_value.get("px_per_em").is_none());
+}
+
+#[test]
+fn inline_fragment_paths_match_em_draw_commands_for_single_atom() {
+    let engine = engine();
+    let tex = r"\frac{a+b}{c}";
+    let layout_options =
+        LayoutRequestOptions::from_request(RequestOptions::new().with_format(InputFormat::Tex));
+    let fragments = engine
+        .layout_inline_fragments_request(tex.as_bytes(), &layout_options)
+        .unwrap();
+    assert_eq!(fragments.fragments.len(), 1);
+    let fragment = &fragments.fragments[0];
+    let layout = engine.layout(tex, LayoutOptions::default()).unwrap();
+    let commands = scene_to_commands_with_options(
+        &layout.scene,
+        engine.fonts(),
+        &DrawOptions {
+            units: DrawUnits::Em,
+            paint: DrawPaint::Theme,
+            ..DrawOptions::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(fragment.paths.len(), commands.items.len());
+    assert!((fragment.width - commands.width).abs() < 1e-9);
+    assert!((fragment.ascent - commands.ascent).abs() < 1e-9);
+    assert!((fragment.descent - commands.descent).abs() < 1e-9);
+    for (path, command) in fragment.paths.iter().zip(commands.items.iter()) {
+        assert_eq!(path.d, command.d);
+        assert_eq!(path.fill, command.fill);
+        assert_eq!(path.stroke, command.stroke);
+        assert_eq!(path.stroke_width, command.stroke_width);
+    }
 }

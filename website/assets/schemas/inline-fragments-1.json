@@ -40,6 +40,15 @@
               "end": { "type": "integer", "minimum": 0 }
             }
           },
+          "byte_span": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["start", "end"],
+            "properties": {
+              "start": { "type": "integer", "minimum": 0 },
+              "end": { "type": "integer", "minimum": 0 }
+            }
+          },
           "width": { "type": "number" },
           "ascent": { "type": "number" },
           "descent": { "type": "number" },

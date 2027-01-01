@@ -22,6 +22,7 @@ The host decides how to handle that overflow.
 | `gaps` | Gaps between adjacent fragments with `after`, `width` and `break_before` |
 | `warnings` | Non-fatal diagnostics from parsing or layout |
 
+JavaScript hosts return fragment source `span` offsets in UTF-16 code units and the matching UTF-8 `byte_span`; C ABI and native JSON results carry UTF-8 byte offsets in `span`.
 Each fragment path has the `draw-commands/1` item shape: `d`, `fill`, `stroke` and `stroke_width`.
 Paths use root `em` units with y pointing down from the fragment top-left, so the baseline sits at `baseline` equal to `ascent`.
 `fill` and `stroke` use explicit CSS hex colors when a Scene item has a color, and `currentColor` for theme paint.

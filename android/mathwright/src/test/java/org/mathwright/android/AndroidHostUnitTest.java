@@ -153,6 +153,11 @@ public final class AndroidHostUnitTest {
             assertTrue(exported.contains("\"format\":\"tex\""));
             assertTrue(exported.contains("\\frac{a + b}{c}"));
             String fragments = engine.inlineFragments("a+b=c", RequestOptions.DEFAULT);
+            InlineFragmentsResult typedFragments = engine.inlineFragmentsResult("a+b=c", RequestOptions.DEFAULT);
+            assertEquals("inline-fragments/1", typedFragments.schemaVersion());
+            assertEquals(5, typedFragments.fragments().size());
+            assertEquals("priority", typedFragments.gaps().get(2).breakBefore());
+            assertTrue(typedFragments.fragments().get(0).paths().size() > 0);
             assertTrue(fragments.contains("\"schema_version\":\"inline-fragments/1\""));
             assertTrue(fragments.contains("\"break_before\":\"priority\""));
             assertTrue(fragments.contains("\"paths\""));

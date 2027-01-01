@@ -121,7 +121,7 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 | Area | Surface |
 |---|---|
 | Engine | `MathwrightEngine`, `EngineOptions`, `registerFont`, `registerTextFont`, default and fallback font methods, `setPreamble`, `limits`, `setLimits`, `limitsProfile`, `capabilities` |
-| Parsing | `parse`, `validate`, `inspect`, `measure` and `sourceRegions` with `InputFormat` defaulting to `InputFormat.TEX` |
+| Parsing | `parse`, `validate`, `inspect`, `measure`, `inlineFragments`, `inlineFragmentsResult` and `sourceRegions` with `InputFormat` defaulting to `InputFormat.TEX` |
 | Rendering | `renderBitmap`, `renderRgba`, `renderSvg`, `renderMathml`, `sceneToCommands` and `MathwrightScene` |
 | Speech | `speech(input, options)` and `speechResult(...)` return the neutral `speech/1` plan with basic English text; `SpeechHelper` wraps Android `TextToSpeech` and speaks asynchronously without synthesizing its own audio |
 | Formula integration | `FormulaSpan` renders a formula into selectable `TextView` paragraphs, `FormulaActions` handles clipboard, PNG/SVG export, share intents and format conversion, and `FormulaExportOptions` configures backgrounds, scale and margins |
@@ -130,6 +130,7 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 
 `RequestOptions` carries format, display, wrapWidth, wrapAlign, a request-scoped preamble and limits override without mutating the engine; wrap fields apply only to layout-producing operations.
 `sourceRegions(input, options)` returns absolute source regions JSON with UTF-8 byte spans and `em` bounds.
+`inlineFragments(input, options)` returns `inline-fragments/1` JSON, and `inlineFragmentsResult` parses it into typed fragments, paths, gaps and break priorities for host paragraph engines.
 For host-controlled placeholders, compose `measure` or `Scene.metrics()` with `sceneToCommands` using `DrawUnits.EM` and `DrawPaint.THEME`. See [compose formulas in paragraphs](https://lipen.github.io/mathwright/docs/how-to/compose-formulas-in-paragraphs/).
 `mathwright-compose` is an optional Android AAR built on top of the base host.
 It provides `MathBlock`, inline `MathText` with shared-baseline vector formulas, `MathEditor` with debounced validation, and shared formula action models without WebView.
@@ -155,7 +156,7 @@ The Android demo keeps OMML in the API while hiding it from the primary mobile U
 - Library load failures and ABI mismatches throw `MathwrightLoadException`.
 - Closed or zero handles are rejected, and wrappers reject use after close with `IllegalStateException`.
 - Limits keep all 16 fields literal, including zero, and expose `default` and `untrusted` profiles.
-- Capabilities return `capabilities/1` with host `android-jni`, outputs `svg`, `rgba`, `canvas-commands`, `mathml`, `tex`, `unicodemath`, `omml` and `speech`, active limits and the shared schemas.
+- Capabilities return `capabilities/1` with host `android-jni`, outputs `svg`, `rgba`, `canvas-commands`, `mathml`, `tex`, `unicodemath`, `omml`, `speech` and `inline-fragments`, active limits and the shared schemas.
 - One engine handle serializes calls, independent engines run in parallel, and rendering makes no network requests or manifest permission requests.
 
 See the [Android host guide](https://lipen.github.io/mathwright/docs/how-to/embed-on-android/) for the full contract and demo setup.

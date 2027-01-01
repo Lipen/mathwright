@@ -273,6 +273,7 @@ export interface InlineFragmentPath {
 export interface InlineFragment {
   index: number;
   span?: SourceSpan;
+  byte_span?: SourceSpan;
   width: number;
   ascent: number;
   descent: number;

@@ -499,6 +499,44 @@ fn parse_viewport(value: &ViewportInput) -> Result<Rect, JsValue> {
     })
 }
 
+fn inline_fragments_value(
+    fragments: &mathwright_core::InlineFragments,
+    input: &str,
+) -> Result<serde_json::Value, JsValue> {
+    let mut value = serde_json::to_value(fragments).map_err(|error| {
+        invalid_argument(&format!("inline fragments serialization failed: {error}"))
+    })?;
+    if let Some(items) = value
+        .get_mut("fragments")
+        .and_then(|value| value.as_array_mut())
+    {
+        for item in items {
+            let Some(map) = item.as_object_mut() else {
+                continue;
+            };
+            let Some(span) = map.get("span").cloned() else {
+                continue;
+            };
+            let Some(start) = span.get("start").and_then(|value| value.as_u64()) else {
+                continue;
+            };
+            let Some(end) = span.get("end").and_then(|value| value.as_u64()) else {
+                continue;
+            };
+            let byte_span = span.clone();
+            map.insert(
+                "span".to_string(),
+                serde_json::json!({
+                    "start": utf16_offset(input, start as usize),
+                    "end": utf16_offset(input, end as usize),
+                }),
+            );
+            map.insert("byte_span".to_string(), byte_span);
+        }
+    }
+    Ok(value)
+}
+
 fn parse_host_options(
     opts: Option<JsValue>,
     engine_limits: &Limits,
@@ -1171,7 +1209,8 @@ impl MathwrightEngine {
             .layout_inline_fragments_request(input.as_bytes(), &request)
             .map_err(|error| throw_error(&error, Some(input), options.preamble.as_deref()))?;
         let limit = effective_limits(&options, &self.engine).max_output_bytes;
-        to_js_value_checked(&fragments, limit)
+        let value = inline_fragments_value(&fragments, input)?;
+        to_js_value_checked(&value, limit)
     }
 
     /// Opt-in: lays out any input format and returns absolute source regions in em.

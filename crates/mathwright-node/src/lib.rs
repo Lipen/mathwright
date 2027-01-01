@@ -163,6 +163,42 @@ fn to_json_value<T: serde::Serialize>(env: Env, value: &T) -> Result<serde_json:
     serde_json::to_value(value).map_err(|error| internal_error(env, error.to_string()))
 }
 
+fn inline_fragments_value(
+    fragments: &mathwright_core::InlineFragments,
+    input: &str,
+) -> std::result::Result<serde_json::Value, String> {
+    let mut value = serde_json::to_value(fragments).map_err(|error| error.to_string())?;
+    if let Some(items) = value
+        .get_mut("fragments")
+        .and_then(|value| value.as_array_mut())
+    {
+        for item in items {
+            let Some(map) = item.as_object_mut() else {
+                continue;
+            };
+            let Some(span) = map.get("span").cloned() else {
+                continue;
+            };
+            let Some(start) = span.get("start").and_then(|value| value.as_u64()) else {
+                continue;
+            };
+            let Some(end) = span.get("end").and_then(|value| value.as_u64()) else {
+                continue;
+            };
+            let byte_span = span.clone();
+            map.insert(
+                "span".to_string(),
+                serde_json::json!({
+                    "start": utf16_offset(input, start as usize),
+                    "end": utf16_offset(input, end as usize),
+                }),
+            );
+            map.insert("byte_span".to_string(), byte_span);
+        }
+    }
+    Ok(value)
+}
+
 fn to_json_value_checked<T: serde::Serialize>(
     env: Env,
     value: &T,
@@ -1156,7 +1192,11 @@ impl MathwrightEngine {
             .layout_inline_fragments_request(input.as_bytes(), &request)
             .map_err(|error| engine_error(env, &error, &input, options.preamble.as_deref()))?;
         let limit = effective_limits(&options, &engine).max_output_bytes;
-        to_json_value_checked(env, &fragments, limit)
+        let value = match inline_fragments_value(&fragments, &input) {
+            Ok(value) => value,
+            Err(message) => return Err(internal_error(env, message)),
+        };
+        to_json_value_checked(env, &value, limit)
     }
 
     /// Lays out any input format and returns `draw-commands/1` JSON.

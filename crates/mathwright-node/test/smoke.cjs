@@ -134,6 +134,13 @@ try {
   fragmentWrapRejected = error;
 }
 check(fragmentWrapRejected && fragmentWrapRejected.code === 'invalid_argument', 'inline fragments reject wrapWidth');
+const unicodeFragments = engine.inlineFragments('π+a', 'unicodemath');
+const firstSpan = unicodeFragments.fragments[0].span;
+const firstByteSpan = unicodeFragments.fragments[0].byte_span;
+check(
+  firstSpan?.start === 0 && firstSpan?.end === 1 && firstByteSpan?.start === 0 && firstByteSpan?.end === 2,
+  'inline fragments expose UTF-16 span and UTF-8 byte_span in JS',
+);
 
 const valid = engine.validate('x+1', 'tex');
 check(valid.valid === true && valid.schema_version === 'validation/1', 'validate valid');

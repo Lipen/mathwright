@@ -184,6 +184,48 @@ fn to_json_value<T: serde::Serialize>(value: &T) -> CoreResult<serde_json::Value
     })
 }
 
+fn inline_fragments_value(
+    fragments: &mathwright_core::InlineFragments,
+    input: &str,
+) -> CoreResult<serde_json::Value> {
+    let mut value = serde_json::to_value(fragments).map_err(|error| {
+        ErrorInfo::new(
+            ErrorKind::Internal,
+            DiagnosticStage::Host,
+            error.to_string(),
+        )
+    })?;
+    if let Some(items) = value
+        .get_mut("fragments")
+        .and_then(|value| value.as_array_mut())
+    {
+        for item in items {
+            let Some(map) = item.as_object_mut() else {
+                continue;
+            };
+            let Some(span) = map.get("span").cloned() else {
+                continue;
+            };
+            let Some(start) = span.get("start").and_then(|value| value.as_u64()) else {
+                continue;
+            };
+            let Some(end) = span.get("end").and_then(|value| value.as_u64()) else {
+                continue;
+            };
+            let byte_span = span.clone();
+            map.insert(
+                "span".to_string(),
+                serde_json::json!({
+                    "start": utf16_offset(input, start as usize),
+                    "end": utf16_offset(input, end as usize),
+                }),
+            );
+            map.insert("byte_span".to_string(), byte_span);
+        }
+    }
+    Ok(value)
+}
+
 fn to_json_value_checked<T: serde::Serialize>(
     value: &T,
     limit: u64,
@@ -1399,7 +1441,7 @@ impl MathwrightEngine {
                 .layout_inline_fragments_request(input.as_bytes(), &request)
                 .map_err(|error| math_error(&error))?;
             let limit = effective_limits(&options, &engine).max_output_bytes;
-            let value = to_json_value_checked(&fragments, limit)?;
+            let value = inline_fragments_value(&fragments, &input)?;
             check_value_output(&value, limit)?;
             Ok(value)
         })();
