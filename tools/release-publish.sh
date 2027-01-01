@@ -131,7 +131,10 @@ if ! gh run watch "$run_id" --exit-status; then
     fail "release workflow failed${url:+: $url}"
 fi
 
-tag_sha=$(gh api "repos/$repo/git/ref/tags/$tag" --jq '.object.sha' 2>/dev/null || true)
+tag_sha=""
+if tag_ref=$(gh api "repos/$repo/git/ref/tags/$tag" 2>/dev/null); then
+    tag_sha=$(jq -r '.object.sha // empty' <<<"$tag_ref")
+fi
 if [[ "$tag_sha" != "$local_sha" ]]; then
     fail "tag $tag points to ${tag_sha:-nothing}, expected $local_sha"
 fi
