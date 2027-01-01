@@ -21,7 +21,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
-mathwright-core = { path = "../mathwright-core", version = "0.12.0" }
+mathwright-core = { path = "../mathwright-core", version = "0.13.0" }
 proptest = { workspace = true }
 
 [lints]

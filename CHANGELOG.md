@@ -7,6 +7,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.13.0] - 2027-01-01
+
 ### Fixed
 
 - TeX row fast paths preserve explicit break hints, empty rows report `break_hint_ignored`, and OMML export reports break hints as losses.

@@ -10,7 +10,7 @@ The `svg` and `pdf` features are enabled by default, and `raster` adds PNG/RGBA 
 
 ```toml
 [dependencies]
-mathwright = { version = "0.12", features = ["svg", "pdf", "raster"] }
+mathwright = { version = "0.13", features = ["svg", "pdf", "raster"] }
 ```
 
 Use an OpenType MATH font such as `fonts/latinmodern-math.otf` from this repository or your application bundle.
@@ -113,7 +113,7 @@ The optional `speech` feature enables `mathwright-speech` through the facade.
 
 ```toml
 [dependencies]
-mathwright = { version = "0.12", features = ["speech"] }
+mathwright = { version = "0.13", features = ["speech"] }
 ```
 
 ```rust

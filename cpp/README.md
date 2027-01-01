@@ -72,8 +72,8 @@ target_link_libraries(math_demo PRIVATE Mathwright::mathwright)
 Extract and build a consumer against a Linux archive:
 
 ```sh
-tar -xzf mathwright-0.12.0-linux-x64.tar.gz
-PREFIX="$PWD/mathwright-0.12.0-linux-x64"
+tar -xzf mathwright-0.13.0-linux-x64.tar.gz
+PREFIX="$PWD/mathwright-0.13.0-linux-x64"
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_PREFIX_PATH="$PREFIX"
 cmake --build build

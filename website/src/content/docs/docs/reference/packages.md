@@ -43,7 +43,7 @@ The `svg` and `pdf` features are enabled by default, `raster` adds PNG and RGBA 
 
 ```toml
 [dependencies]
-mathwright = { version = "0.12", features = ["svg", "pdf", "raster"] }
+mathwright = { version = "0.13", features = ["svg", "pdf", "raster"] }
 ```
 
 The crate carries no font file.
@@ -114,7 +114,7 @@ Prebuilt C ABI archives ship on [GitHub Releases](https://github.com/Lipen/mathw
 Each archive contains `include/mathwright.h`, the header-only `include/mathwright.hpp` wrapper, the shared library, `lib/cmake/Mathwright`, `lib/pkgconfig/mathwright.pc`, `share/mathwright/fonts/latinmodern-math.otf` for math, `share/mathwright/fonts/lmroman10-regular.otf` for `\text{}`, and licenses.
 
 ```sh
-tar -xzf mathwright-0.12.0-linux-x64.tar.gz
+tar -xzf mathwright-0.13.0-linux-x64.tar.gz
 ```
 
 Use `find_package(Mathwright CONFIG REQUIRED)` and link `Mathwright::mathwright` from CMake, or use `dependency('mathwright')` from Meson.
@@ -237,7 +237,7 @@ cargo install --path crates/mathwright-mcp --locked
 ```
 
 ```sh
-cargo install --git https://github.com/Lipen/mathwright --tag v0.12.0 --locked mathwright-mcp
+cargo install --git https://github.com/Lipen/mathwright --tag v0.13.0 --locked mathwright-mcp
 ```
 
 It bundles Latin Modern Math and confines path arguments to `MATHWRIGHT_MCP_ROOT` or the process working directory.
