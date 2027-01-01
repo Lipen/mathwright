@@ -52,7 +52,6 @@ render_all() {
     mkdir -p "$out/specimens/$format"
     "$bin" render "$source" --format "$format" --display --size 28 --color '#e6edf3' --svg "$out/specimens/$format/$id.svg"
   done < "$specimen_manifest"
-  python3 tools/render_readme_hero.py "$bin" "$out"
 }
 
 if ((check)); then

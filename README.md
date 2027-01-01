@@ -1,10 +1,8 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="website/assets/readme/hero-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="website/assets/readme/hero-light.svg">
-  <img src="website/assets/readme/hero-light.svg" alt="Mathwright: typeset once, render anywhere. A Gaussian integral rendered with deterministic em metrics and exported to SVG, PDF, PNG, Canvas, MathML and speech." width="880">
-</picture>
+<a href="https://lipen.github.io/mathwright/playground/">
+  <img src="website/assets/readme/playground.png" alt="Mathwright Playground rendering a quadratic formula with source editor, preview, metrics and export controls." width="880">
+</a>
 
 <p>
   <a href="https://github.com/Lipen/mathwright/actions/workflows/ci.yml"><img src="https://github.com/Lipen/mathwright/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"></a>
@@ -113,12 +111,6 @@ Layout reads OpenType `MATH` data, stores glyph ids, rules and paths in `em` uni
 Every renderer and exporter consumes that same structure, so an SVG, a PDF and a Canvas frame describe the same geometry.
 
 ## Playground
-
-<div align="center">
-<a href="https://lipen.github.io/mathwright/playground/">
-  <img src="website/assets/readme/playground.png" alt="Mathwright Playground rendering a formula with source, SVG, PNG, PDF, MathML, IR and Scene panels." width="760">
-</a>
-</div>
 
 [Open the Playground](https://lipen.github.io/mathwright/playground/) to run the WASM engine without installing anything.
 Edit TeX, Typst math, MathML, UnicodeMath, AsciiMath, OMML or AST JSON with syntax highlighting, inspect Math IR, Scene, metrics, warnings and Canvas commands, and export SVG, PNG, PDF or MathML.

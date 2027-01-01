@@ -1,10 +1,8 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="website/assets/readme/hero-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="website/assets/readme/hero-light.svg">
-  <img src="website/assets/readme/hero-light.svg" alt="Mathwright: наберите формулу один раз, рисуйте её где угодно. Гауссов интеграл с детерминированными em-метриками и выходами в SVG, PDF, PNG, Canvas, MathML и speech." width="880">
-</picture>
+<a href="https://lipen.github.io/mathwright/ru/playground/">
+  <img src="website/assets/readme/playground.png" alt="Playground Mathwright с редактором исходника, превью квадратного уравнения, метриками и экспортом." width="880">
+</a>
 
 <p>
   <a href="https://github.com/Lipen/mathwright/actions/workflows/ci.yml"><img src="https://github.com/Lipen/mathwright/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"></a>
@@ -113,12 +111,6 @@ Mathwright отвечает за формульный слой.
 Все рендереры и экспортёры получают одну структуру, поэтому SVG, PDF и кадр Canvas описывают одну геометрию.
 
 ## Playground
-
-<div align="center">
-<a href="https://lipen.github.io/mathwright/ru/playground/">
-  <img src="website/assets/readme/playground.png" alt="Playground Mathwright с исходником, превью, SVG, PNG, PDF, MathML, IR и Scene." width="760">
-</a>
-</div>
 
 [Откройте Playground](https://lipen.github.io/mathwright/ru/playground/), чтобы запустить WASM-движок без установки.
 Редактируйте TeX, Typst math, MathML, UnicodeMath, AsciiMath, OMML или AST JSON с подсветкой синтаксиса, смотрите Math IR, Scene, метрики, предупреждения и команды Canvas, а также экспортируйте SVG, PNG, PDF или MathML.
