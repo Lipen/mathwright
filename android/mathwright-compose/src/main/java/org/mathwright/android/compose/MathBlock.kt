@@ -68,7 +68,7 @@ fun MathBlock(
     preamble: String? = null,
     wrapWidth: Double? = null,
     wrapAlign: WrapAlign? = null,
-    align: Alignment.Horizontal = Alignment.Start,
+    align: Alignment.Horizontal = Alignment.CenterHorizontally,
     onLongClick: ((FormulaInfo) -> Unit)? = null,
     onError: ((MathError) -> Unit)? = null,
 ) {

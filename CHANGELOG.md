@@ -9,7 +9,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
-- Android Reader centers display formulas in their passages.
+- Android Compose `MathBlock` centers display formulas by default, so Reader, Gallery and formula previews align display math consistently.
 
 ## [0.13.0] - 2027-01-01
 
