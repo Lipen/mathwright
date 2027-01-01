@@ -4,9 +4,9 @@
 use std::sync::Arc;
 
 use mathwright_core::{
-    Engine, InputFormat, IrNode, LayoutOptions, Limits, MathIrDocument, MathRole, MathVariant,
-    MathwrightError, NodeKind, RequestOptions, WrapOptions, layout_ir, source_regions,
-    to_math_ml_document,
+    Engine, InputFormat, IrNode, LayoutOptions, LayoutRequestOptions, Limits, MathIrDocument,
+    MathRole, MathVariant, MathwrightError, NodeKind, WrapAlign, WrapOptions, layout_ir,
+    source_regions, to_math_ml_document,
 };
 use mathwright_font::{FontData, MathConstant, MathFontProvider, MathStyle};
 use mathwright_scene::{Color, Scene, SceneFormat, SceneItem, serialize};
@@ -1446,7 +1446,9 @@ fn wrap_splits_root_display_row_at_operators() {
     let plain = layout_display(&engine, tex);
     assert_eq!(plain.scene.groups.len(), 1);
     let wrap = WrapOptions::from_em(16.0).unwrap();
-    let request = RequestOptions::new().with_display(true).with_wrap(wrap);
+    let request = LayoutRequestOptions::new()
+        .with_display(true)
+        .with_wrap(wrap);
     let wrapped = engine.layout_request(tex.as_bytes(), &request).unwrap();
     assert!(
         wrapped.scene.width < plain.scene.width,
@@ -1463,7 +1465,7 @@ fn wrap_splits_root_display_row_at_operators() {
     assert!(wrapped.scene.groups.len() > 1);
     wrapped.scene.validate().unwrap();
     wrapped.model.validate().unwrap();
-    let default_request = RequestOptions::new().with_display(true);
+    let default_request = LayoutRequestOptions::new().with_display(true);
     let default_output = engine
         .layout_request(tex.as_bytes(), &default_request)
         .unwrap();
@@ -1471,7 +1473,7 @@ fn wrap_splits_root_display_row_at_operators() {
     let wider = engine
         .layout_request(
             tex.as_bytes(),
-            &RequestOptions::new()
+            &LayoutRequestOptions::new()
                 .with_display(true)
                 .with_wrap(WrapOptions::from_em(24.0).unwrap()),
         )
@@ -1502,7 +1504,7 @@ fn wrap_keeps_atomic_nested_structures_whole() {
     let wrapped = engine
         .layout_request(
             tex.as_bytes(),
-            &RequestOptions::new()
+            &LayoutRequestOptions::new()
                 .with_display(true)
                 .with_wrap(WrapOptions::from_em(1.0).unwrap()),
         )
@@ -1515,7 +1517,7 @@ fn wrap_keeps_atomic_nested_structures_whole() {
 #[test]
 fn wrap_requires_display_style() {
     let engine = engine_with_lm();
-    let request = RequestOptions::new().with_wrap(WrapOptions::from_em(8.0).unwrap());
+    let request = LayoutRequestOptions::new().with_wrap(WrapOptions::from_em(8.0).unwrap());
     let error = engine.layout_request(b"a+b", &request).unwrap_err();
     assert!(matches!(error, MathwrightError::InvalidArgument { .. }));
 }
@@ -1528,20 +1530,79 @@ fn wrap_breaks_at_explicit_spaces_and_rejects_zero_width() {
     let wrapped = engine
         .layout_request(
             tex.as_bytes(),
-            &RequestOptions::new().with_display(true).with_wrap(wrap),
+            &LayoutRequestOptions::new()
+                .with_display(true)
+                .with_wrap(wrap),
         )
         .unwrap();
     assert!(wrapped.scene.groups.len() > 1);
     let error = engine
         .layout_request(
             "x+y".as_bytes(),
-            &RequestOptions::new()
+            &LayoutRequestOptions::new()
                 .with_display(true)
                 .with_wrap(WrapOptions {
                     max_width_hundredths_em: 0,
+                    align: WrapAlign::Center,
                 }),
         )
         .unwrap_err();
     assert!(matches!(error, MathwrightError::InvalidArgument { .. }));
     assert!(WrapOptions::from_em(0.0).is_none());
+}
+
+#[test]
+fn wrap_align_controls_line_offsets() {
+    let engine = engine_with_lm();
+    let tex = r"\sum_{k=1}^{n}\frac{\alpha_k \beta_k}{\gamma_k + \delta_k} = \frac{\sum_{k=1}^{n}\alpha_k \beta_k}{1 + \sum_{k=1}^{n}\gamma_k \delta_k} + \frac{\sum_{j=1}^{m}\lambda_j \mu_j}{\sum_{j=1}^{m}\rho_j \sigma_j}";
+    let width = 16.0;
+    let centered = WrapOptions::from_em_with_align(width, WrapAlign::Center).unwrap();
+    let left = centered.with_align(WrapAlign::Left);
+    let centered = engine
+        .layout_request(
+            tex.as_bytes(),
+            &LayoutRequestOptions::new()
+                .with_display(true)
+                .with_wrap(centered),
+        )
+        .unwrap();
+    let left = engine
+        .layout_request(
+            tex.as_bytes(),
+            &LayoutRequestOptions::new()
+                .with_display(true)
+                .with_wrap(left),
+        )
+        .unwrap();
+    assert_eq!(centered.scene.width, left.scene.width);
+    assert_ne!(centered.scene, left.scene);
+    assert!(centered.scene.groups.len() > 1);
+    let line_left_edge = |scene: &Scene, group: &mathwright_scene::SceneGroup| -> f64 {
+        scene.items[group.range.clone()]
+            .iter()
+            .filter_map(|item| match item {
+                SceneItem::Glyph(glyph) => Some(glyph.x),
+                _ => None,
+            })
+            .fold(f64::INFINITY, f64::min)
+    };
+    let centered_edges: Vec<f64> = centered
+        .scene
+        .groups
+        .iter()
+        .map(|group| line_left_edge(&centered.scene, group))
+        .collect();
+    let left_edges: Vec<f64> = left
+        .scene
+        .groups
+        .iter()
+        .map(|group| line_left_edge(&left.scene, group))
+        .collect();
+    assert!(
+        centered_edges
+            .iter()
+            .zip(left_edges.iter())
+            .any(|(centered, left)| *centered > *left + 1e-6),
+        "centered lines should shift shorter visual lines to the right"
+    );
 }

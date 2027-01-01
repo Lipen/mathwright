@@ -25,7 +25,7 @@ use crate::inspect::{
 };
 use crate::layout::{LAYOUT_VERSION, LayoutOutput, layout_ir, layout_ir_with_wrap};
 use crate::limits::{Limits, LimitsProfile};
-use crate::request::{RequestOptions, WrapOptions};
+use crate::request::{LayoutRequestOptions, RequestOptions, WrapOptions};
 
 /// Options for a layout call.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -638,15 +638,16 @@ impl Engine {
     pub fn layout_request(
         &self,
         input: &[u8],
-        options: &RequestOptions,
+        options: &LayoutRequestOptions,
     ) -> Result<LayoutOutput, MathwrightError> {
-        let limits = self.effective_limits(options);
-        let preamble = self.effective_preamble(options, &limits)?;
+        let request = &options.request;
+        let limits = self.effective_limits(request);
+        let preamble = self.effective_preamble(request, &limits)?;
         self.layout_with_preamble_limits_wrap(
             input,
-            options.format,
+            request.format,
             LayoutOptions {
-                display: options.display,
+                display: request.display,
             },
             &preamble,
             &limits,
@@ -654,19 +655,20 @@ impl Engine {
         )
     }
 
-    /// Inspects bytes with request-scoped format, preamble and limits.
+    /// Inspects bytes with request-scoped format, preamble, limits and wrap options.
     pub fn inspect_request(
         &self,
         input: &[u8],
-        options: &RequestOptions,
+        options: &LayoutRequestOptions,
     ) -> Result<Inspection, MathwrightError> {
-        let limits = self.effective_limits(options);
-        let preamble = self.effective_preamble(options, &limits)?;
+        let request = &options.request;
+        let limits = self.effective_limits(request);
+        let preamble = self.effective_preamble(request, &limits)?;
         let parsed = parse_input_with_preamble(
             input,
-            options.format,
+            request.format,
             ParseOptions {
-                display: options.display,
+                display: request.display,
             },
             &limits,
             &preamble,
@@ -674,7 +676,7 @@ impl Engine {
         let mut inspection = self.inspect_ir_with_limits(
             &parsed.document,
             LayoutOptions {
-                display: options.display,
+                display: request.display,
             },
             &limits,
             options.wrap,
@@ -687,10 +689,10 @@ impl Engine {
     pub fn inspect_request_json(
         &self,
         input: &[u8],
-        options: &RequestOptions,
+        options: &LayoutRequestOptions,
     ) -> Result<serde_json::Value, MathwrightError> {
         let inspection = self.inspect_request(input, options)?;
-        let filter = options.inspect.clone().unwrap_or_default();
+        let filter = options.request.inspect.clone().unwrap_or_default();
         filter_inspection(&inspection, &filter).map_err(MathwrightError::ir)
     }
 
@@ -698,7 +700,7 @@ impl Engine {
     pub fn measure_request(
         &self,
         input: &[u8],
-        options: &RequestOptions,
+        options: &LayoutRequestOptions,
     ) -> Result<Measurements, MathwrightError> {
         let output = self.layout_request(input, options)?;
         Ok(measurements_from_output(&output))
@@ -885,15 +887,16 @@ impl Engine {
     pub fn layout_partial_request(
         &self,
         input: &[u8],
-        options: &RequestOptions,
+        options: &LayoutRequestOptions,
     ) -> Result<PartialLayoutOutput, MathwrightError> {
-        let limits = self.effective_limits(options);
-        let preamble = self.effective_preamble(options, &limits)?;
+        let request = &options.request;
+        let limits = self.effective_limits(request);
+        let preamble = self.effective_preamble(request, &limits)?;
         self.layout_partial_with_preamble_and_limits(
             input,
-            options.format,
+            request.format,
             LayoutOptions {
-                display: options.display,
+                display: request.display,
             },
             &preamble,
             &limits,

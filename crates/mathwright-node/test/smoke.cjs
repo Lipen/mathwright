@@ -140,6 +140,23 @@ check(
     wrapWrapped.ascent + wrapWrapped.descent > wrapPlain.ascent + wrapPlain.descent,
   'wrapWidth wraps display row',
 );
+const wrapCenteredSvg = engine.renderSvg(wrapSource, { display: true, wrapWidth: 8, wrapAlign: 'center' }, 24);
+const wrapLeftSvg = engine.renderSvg(wrapSource, { display: true, wrapWidth: 8, wrapAlign: 'left' }, 24);
+check(wrapCenteredSvg.svg !== wrapLeftSvg.svg, 'wrapAlign changes line placement');
+let wrapRejected = null;
+try {
+  engine.parse(wrapSource, 'tex', { display: true, wrapWidth: 8 });
+} catch (error) {
+  wrapRejected = error;
+}
+check(wrapRejected && wrapRejected.code === 'invalid_argument', 'parse rejects wrapWidth');
+let alignRejected = null;
+try {
+  engine.layout(wrapSource, { display: true, wrapAlign: 'left' });
+} catch (error) {
+  alignRejected = error;
+}
+check(alignRejected && alignRejected.code === 'invalid_argument', 'layout rejects wrapAlign without wrapWidth');
 
 const svgResult = engine.renderSvg('x^2', null, 24);
 check(svgResult.svg.includes('<svg') && svgResult.svg.includes('<path'), 'svg render');

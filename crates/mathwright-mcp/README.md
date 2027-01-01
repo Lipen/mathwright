@@ -63,7 +63,7 @@ Use an absolute path in client configuration because some MCP clients do not exp
 - Formula tools default to `tex` and use the `untrusted` limits profile.
 - Pass `profile` as `default` or `untrusted`, or a per-call partial `limits` override that does not persist on the engine.
 - Request-scoped `preamble` text or `preamble_file` stays inside the allowed root, with inline `preamble` taking precedence.
-- Formula tools accept `wrapWidth` in `em` for opt-in root display row wrapping when `display` is true.
+- Layout tools accept `wrapWidth` in `em` and `wrapAlign` (`center` or `left`) for opt-in root display row wrapping when `display` is true; `wrapAlign` requires `wrapWidth`.
 - `auto` format detection is explicit.
 - `capabilities` exposes active limits and named profiles, and bundled Latin Modern Math needs no external font.
 

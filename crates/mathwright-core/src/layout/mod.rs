@@ -31,7 +31,7 @@ use std::sync::Arc;
 
 use crate::ir::{AtomClass, Expr};
 use crate::limits::Limits;
-use crate::request::WrapOptions;
+use crate::request::{WrapAlign, WrapOptions};
 
 /// Version of the visual layout rules, bumped on any layout output change.
 pub use mathwright_contract::LAYOUT_VERSION;
@@ -768,8 +768,7 @@ impl<'a> Layout<'a> {
                 if let Expr::Row { atoms } = body.as_ref() {
                     let mut next = *ctx;
                     next.block_id = Some(*block_id);
-                    let (mut boxed, ranges) =
-                        self.build_wrapped_row(atoms, &next, wrap.max_width_em())?;
+                    let (mut boxed, ranges) = self.build_wrapped_row(atoms, &next, wrap)?;
                     boxed.placements.push(BlockPlacement {
                         block_id: *block_id,
                         x: 0.0,
@@ -783,7 +782,7 @@ impl<'a> Layout<'a> {
                     Ok((self.build(expr, ctx)?, Vec::new()))
                 }
             }
-            Expr::Row { atoms } => self.build_wrapped_row(atoms, ctx, wrap.max_width_em()),
+            Expr::Row { atoms } => self.build_wrapped_row(atoms, ctx, wrap),
             _ => Ok((self.build(expr, ctx)?, Vec::new())),
         }
     }
@@ -792,8 +791,9 @@ impl<'a> Layout<'a> {
         &mut self,
         atoms: &[Expr],
         ctx: &BuildCtx,
-        max_width: f64,
+        wrap: WrapOptions,
     ) -> Result<(Box, Vec<std::ops::Range<usize>>), MathwrightError> {
+        let max_width = wrap.max_width_em();
         if atoms.is_empty()
             || atoms
                 .iter()
@@ -896,9 +896,17 @@ impl<'a> Layout<'a> {
         let mut ink_top: Option<f64> = None;
         let mut ink_bottom: Option<f64> = None;
         let mut ink_complete = true;
+        let line_area_width = line_boxes
+            .iter()
+            .map(|line| line.width)
+            .fold(0.0_f64, f64::max);
         let mut width = 0.0_f64;
         for (index, line) in line_boxes.iter().enumerate() {
             let dy = -(index as f64 * step);
+            let dx = match wrap.align {
+                WrapAlign::Left => 0.0,
+                WrapAlign::Center => (line_area_width - line.width).max(0.0) / 2.0,
+            };
             let before = items.len();
             append_box(
                 &mut items,
@@ -906,7 +914,7 @@ impl<'a> Layout<'a> {
                 &mut item_bindings,
                 &mut placements,
                 line,
-                0.0,
+                dx,
                 dy,
             );
             if items.len() > before {
@@ -914,8 +922,8 @@ impl<'a> Layout<'a> {
             }
             width = width.max(line.width);
             if line.ink_left.is_some() || line.ink_right.is_some() {
-                let left = line.ink_left.unwrap_or(0.0);
-                let right = line.ink_right.unwrap_or(line.width);
+                let left = line.ink_left.unwrap_or(0.0) + dx;
+                let right = line.ink_right.unwrap_or(line.width) + dx;
                 ink_left = Some(ink_left.map_or(left, |old| old.min(left)));
                 ink_right = Some(ink_right.map_or(right, |old| old.max(right)));
                 if let Some(top) = line.ink_top {

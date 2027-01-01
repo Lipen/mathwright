@@ -61,25 +61,13 @@ export interface ViewportOptions {
   height?: number;
 }
 
-export interface LayoutOptions {
-  /** Display style at the root formula. */
-  display?: boolean;
-  /** Input format; defaults to tex for every convenience API. */
-  format?: InputFormat;
+export interface LayoutOptions extends RequestOptions {
   /** Default color as a CSS hex string for rendering. */
   color?: string;
-  /** Request-scoped TeX preamble; never mutates the engine preamble. */
-  preamble?: string;
   /** Optional display root row wrapping width in em; requires display. */
   wrapWidth?: number;
-  /** Partial limits override for this request only. */
-  limits?: LimitsInput;
-  /** Nested inspection filter. */
-  inspect?: InspectOptions;
-  sections?: string[];
-  depth?: number;
-  limit?: number;
-  offset?: number;
+  /** Optional display wrap alignment; requires wrapWidth. */
+  wrapAlign?: "left" | "center";
   /** Render color mode; SVG defaults to currentColor when no color is given. */
   colorMode?: "resolved" | "currentColor";
   background?: string;
@@ -101,9 +89,26 @@ export interface LayoutOptions {
   mode?: "path";
 }
 
-export type RequestOptions = LayoutOptions;
 export type RenderOptions = LayoutOptions;
 export type DrawOptions = LayoutOptions;
+
+export interface RequestOptions {
+  /** Display style at the root formula. */
+  display?: boolean;
+  /** Input format; defaults to tex for every convenience API. */
+  format?: InputFormat;
+  /** Request-scoped TeX preamble; never mutates the engine preamble. */
+  preamble?: string;
+  /** Partial limits override for this request only. */
+  limits?: LimitsInput;
+  /** Nested inspection filter. */
+  inspect?: InspectOptions;
+  sections?: string[];
+  depth?: number;
+  limit?: number;
+  offset?: number;
+}
+
 export type TextExportFormat = "tex" | "unicodemath" | "omml";
 
 export interface TextExportLoss {
@@ -420,21 +425,21 @@ export class MathwrightEngine {
   setPreamble(preamble: string): void;
   capabilities(): Capabilities;
   parse(input: string, format?: InputFormat | null, opts?: RequestOptions | null): ParseResult;
-  inspect(input: string, format?: InputFormat | null, opts?: RequestOptions | null): Inspection;
-  measure(input: string, format?: InputFormat | null, opts?: RequestOptions | null): Measurements;
+  inspect(input: string, format?: InputFormat | null, opts?: LayoutOptions | null): Inspection;
+  measure(input: string, format?: InputFormat | null, opts?: LayoutOptions | null): Measurements;
   validate(
     input: string,
     format?: InputFormat | null,
     opts?: RequestOptions | null,
   ): ValidationReport;
-  layout(input: string, opts?: RenderOptions | null): SceneInfo;
+  layout(input: string, opts?: LayoutOptions | null): SceneInfo;
   sceneToCommands(
     input: string,
     opts?: DrawOptions | null,
     pxPerEm?: number,
   ): DrawCommands;
   renderSvg(input: string, opts?: RenderOptions | null, pxPerEm?: number): SvgResult;
-  renderMathMl(input: string, opts?: RenderOptions | null): MathMlResult;
+  renderMathMl(input: string, opts?: RequestOptions | null): MathMlResult;
   exportText(
     input: string,
     to?: TextExportFormat | null,

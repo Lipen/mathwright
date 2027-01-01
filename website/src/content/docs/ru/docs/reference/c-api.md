@@ -35,6 +35,8 @@ Prebuilt-архивы общих библиотек 0.5.0 были preview и н
 | `MW_COLOR_SPACE_SRGB` | `1` | Цветовое пространство sRGB |
 | `MW_REQUEST_DISPLAY` | `1` | Включить display-стиль для одного запроса |
 | `MW_REQUEST_LIMITS` | `2` | Применить полное переопределение лимитов запроса |
+| `MW_WRAP_ALIGN_CENTER` | `0` | Центрировать перенесённые display-строки внутри самой широкой строки |
+| `MW_WRAP_ALIGN_LEFT` | `1` | Выровнять перенесённые display-строки по левому краю |
 | `MW_DRAW_VIEWPORT` | `1` | Применить viewport для draw commands |
 | `MW_DRAW_CULL` | `2` | Отбросить элементы draw commands вне viewport |
 | `MW_INSPECT_DEPTH` | `1` | Задать максимальную глубину модели при inspect |
@@ -75,7 +77,7 @@ Prebuilt-архивы общих библиотек 0.5.0 были preview и н
 | `mw_scene_t` | Непрозрачный неизменяемый handle | Создаётся вёрсткой или десериализацией и уничтожается `mw_scene_destroy` |
 | `mw_limits_t` | Append-only структура | `struct_size` и 16 полей `uint64_t` лимитов, совпадающих с `Limits` |
 | `mw_engine_options_t` | Append-only структура | `struct_size`, `abi_version`, `flags` |
-| `mw_request_options_t` | Append-only структура | `struct_size`, `format`, `preamble`, `preamble_len`, `flags`, `limits`, `wrap_width` |
+| `mw_request_options_t` | Append-only структура | `struct_size`, `format`, `preamble`, `preamble_len`, `flags`, `limits`, `wrap_width`, `wrap_align` |
 | `mw_inspection_filter_t` | Append-only структура | `struct_size`, `flags`, `depth`, `limit`, `offset`, `sections`, `section_count` |
 | `mw_render_options_t` | Append-only структура | `struct_size`, `px_per_em`, `rgba_color`, `flags`, `color_mode`, `background_rgba`, `precision_digits`, `width_px`, `height_px` и пиксельные поля viewport |
 | `mw_draw_options_t` | Append-only структура | `struct_size`, `px_per_em`, `units`, `paint_mode`, `rgba_color`, `flags`, `precision_digits` и пиксельные поля viewport |
@@ -168,7 +170,7 @@ Request-scoped преамбулы используют `mw_request_options_t.pre
 Формат это явная строка и никогда не `NULL`.
 Используйте `mw_request_options_init` для формата `"tex"` по умолчанию или задайте `"auto"` явно.
 `mw_engine_parse_json`, `mw_engine_validate_json`, `mw_engine_inspect_json`, `mw_engine_inspect_json_filtered`, `mw_engine_measure_json`, `mw_engine_layout_input`, `mw_engine_render_mathml`, `mw_engine_export_text_json` и `mw_engine_source_regions_json` используют общие опции запроса.
-`MW_REQUEST_DISPLAY` включает display-стиль, положительный `wrap_width` включает перенос корневой display-строки в `em`, а ноль отключает его, `preamble` задаёт request-scoped TeX-преамбулу, а `MW_REQUEST_LIMITS` применяет полное переопределение `limits` только для этого вызова.
+`MW_REQUEST_DISPLAY` включает display-стиль, `preamble` задаёт request-scoped TeX-преамбулу, а `MW_REQUEST_LIMITS` применяет полное переопределение `limits` только для этого вызова. `wrap_width` и `wrap_align` (`MW_WRAP_ALIGN_CENTER` по умолчанию или `MW_WRAP_ALIGN_LEFT`) включают опциональный перенос корневой display-строки в `em` только для операций с вёрсткой: inspect, measure, layout, source regions и их отфильтрованных вариантов. Parse, validate, render MathML, export и speech отклоняют ненулевые настройки переноса с `MW_ERR_INVALID_ARGUMENT`.
 `mw_engine_inspect_json_filtered` принимает `mw_inspection_filter_t` с `sections`, `depth`, `limit` и `offset`, а флаги `MW_INSPECT_DEPTH` и `MW_INSPECT_LIMIT` отмечают включённые поля.
 `mw_engine_layout_input` возвращает принадлежащую вызывающему Scene, которая несёт предупреждения вёрстки.
 Читайте их через `mw_scene_warnings_json`, который записывает JSON-массив записей `diagnostic/1`.

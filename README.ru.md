@@ -272,7 +272,7 @@ await formula.finishStreaming();
 | Текстовый экспорт | Копирование как TeX, диффы, уравнения Office и сценарии агентов | Детерминированный экспорт в TeX, UnicodeMath или OMML с явными записями потерь |
 
 Mathwright верстает одну формулу за раз.
-Опциональный `wrap-width` вместе с `display` переносит корневой display-row по верхнеуровневым отношениям, бинарным операторам и явным пробелам, и каждый хост выставляет ту же ширину как `wrapWidth`, `wrap_width` или `WrapOptions`.
+Опциональный `wrap-width` вместе с `display` переносит корневой display-row по верхнеуровневым отношениям, бинарным операторам и явным пробелам; `wrap-align` выбирает центрирование или выравнивание строк по левому краю, а каждый хост выставляет эти опции как `wrapWidth`/`wrapAlign`, `wrap_width`/`wrap_align` или `WrapOptions`.
 Компоновка абзацев, нумерация уравнений и документные классы остаются в хосте.
 См. [цели рендеринга](https://lipen.github.io/mathwright/ru/docs/explanation/rendering-targets/), [руководство по PDF](https://lipen.github.io/mathwright/ru/docs/how-to/export-pdf/) и [ошибки и лимиты](https://lipen.github.io/mathwright/ru/docs/reference/errors-and-limits/).
 

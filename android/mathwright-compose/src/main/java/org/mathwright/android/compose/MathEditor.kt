@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import org.mathwright.android.InputFormat
 import org.mathwright.android.MathwrightEngine
+import org.mathwright.android.WrapAlign
 
 /**
  * Source editor with debounced live vector preview and error recovery.
@@ -49,6 +50,7 @@ fun MathEditor(
     display: Boolean = true,
     preamble: String? = null,
     wrapWidth: Double? = null,
+    wrapAlign: WrapAlign? = null,
     engine: MathwrightEngine = LocalMathwrightEngine.current,
     textStyle: TextStyle = TextStyle.Default,
     color: Color = Color.Unspecified,
@@ -97,6 +99,7 @@ fun MathEditor(
             engine = engine,
             preamble = preamble,
             wrapWidth = wrapWidth,
+            wrapAlign = wrapAlign,
             onLongClick = onLongClick,
             onError = {
                 error = it

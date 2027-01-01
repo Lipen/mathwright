@@ -10,6 +10,7 @@ export interface SsrOptions {
   display?: boolean;
   fit?: "scroll" | "scale";
   wrapWidth?: number;
+  wrapAlign?: "left" | "center";
   color?: string;
   ariaLabel?: string;
   selectable?: boolean;

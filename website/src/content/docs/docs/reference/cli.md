@@ -29,6 +29,7 @@ See the [agent surface reference](../agent-surface/) for envelope fields, artifa
 | `--font <FONT>` | embedded Latin Modern Math | Path to an OpenType math font |
 | `--display` | off | Use display style at the root |
 | `--wrap-width <EM>` | none | Optional root display row wrapping width; inspect, measure, hash, render and verify |
+| `--wrap-align <MODE>` | `center` | Wrapped display line alignment: `center` or `left`; requires `--wrap-width` |
 | `--input-file <FILE>` | none | Read input bytes from a file instead of the positional argument |
 | `--json` | off | Emit one `agent-response/1` envelope |
 
@@ -186,7 +187,7 @@ mathwright render [OPTIONS] <INPUT>
 
 `<INPUT>` is a formula in the format selected by `--format`.
 When `--format` is omitted, TeX input has no `$` delimiters.
-`--wrap-width <EM>` enables opt-in root display row wrapping in `em` and requires `--display`.
+`--wrap-width <EM>` enables opt-in root display row wrapping in `em` and requires `--display`. `--wrap-align left` or `center` selects line alignment and requires `--wrap-width`.
 Shell quoting protects backslashes and primes.
 
 | Option | Default | Meaning |

@@ -1632,6 +1632,8 @@ try {
         scale: document.querySelector("#overflow-scale")?.textContent?.trim() ?? "",
         summary: document.querySelector("#overflow-summary")?.textContent?.trim() ?? "",
         snippet: document.querySelector("#overflow-snippet")?.textContent?.trim() ?? "",
+        alignHidden: document.querySelector("#overflow-align-controls")?.hidden ?? true,
+        svgMarkup: svg?.outerHTML ?? "",
       };
     });
     assert.equal(broken.fitAttribute, null, "break mode clears fit");
@@ -1643,7 +1645,28 @@ try {
     assert.equal(broken.badge, "Break");
     assert.equal(broken.scale, "—");
     assert.match(broken.summary, /wraps into lines/);
-    assert.match(broken.snippet, /^<mathwright-formula display wrap-width="[0-9.]+">$/);
+    assert.match(
+      broken.snippet,
+      /^<mathwright-formula display wrap-width="[0-9.]+" wrap-align="center">$/,
+    );
+    assert.equal(broken.alignHidden, false, "break mode shows line alignment controls");
+
+    await page.click('[data-overflow-align="left"]');
+    await page.waitForFunction(() => {
+      const formula = document.querySelector("#overflow-formula");
+      const snippet = document.querySelector("#overflow-snippet")?.textContent ?? "";
+      return Boolean(formula?.getAttribute("wrap-align") === "left" && snippet.includes('wrap-align="left"'));
+    });
+    const leftAligned = await page.evaluate(() => {
+      const formula = document.querySelector("#overflow-formula");
+      const svg = formula?.shadowRoot?.querySelector("svg");
+      return {
+        align: formula?.getAttribute("wrap-align"),
+        svgMarkup: svg?.outerHTML ?? "",
+      };
+    });
+    assert.equal(leftAligned.align, "left");
+    assert.notEqual(leftAligned.svgMarkup, broken.svgMarkup, "left alignment changes line positions");
 
     await page.click('[data-overflow-width="680"]');
     await page.waitForFunction(() => {

@@ -32,6 +32,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.mathwright.android.InputFormat
 import org.mathwright.android.MathwrightEngine
+import org.mathwright.android.WrapAlign
 
 private sealed interface MathBlockState {
     data object Loading : MathBlockState
@@ -68,6 +69,7 @@ fun MathBlock(
     engine: MathwrightEngine = LocalMathwrightEngine.current,
     preamble: String? = null,
     wrapWidth: Double? = null,
+    wrapAlign: WrapAlign? = null,
     align: Alignment.Horizontal = Alignment.Start,
     onLongClick: ((FormulaInfo) -> Unit)? = null,
     onError: ((MathError) -> Unit)? = null,
@@ -75,12 +77,12 @@ fun MathBlock(
     val density = LocalDensity.current
     val inkColor = resolveInkColor(style, color)
     val pxPerEm = style.fontSizePx(density)
-    val info = FormulaInfo(source, format, display, preamble, wrapWidth)
+    val info = FormulaInfo(source, format, display, preamble, wrapWidth, wrapAlign)
     var state by remember { mutableStateOf<MathBlockState>(MathBlockState.Loading) }
     var lastReady by remember { mutableStateOf<MathRenderResult?>(null) }
     var speech by remember(info) { mutableStateOf(source) }
 
-    LaunchedEffect(engine, source, format, display, preamble, wrapWidth, pxPerEm) {
+    LaunchedEffect(engine, source, format, display, preamble, wrapWidth, wrapAlign, pxPerEm) {
         if (source.isEmpty()) {
             lastReady = null
             state = MathBlockState.Loading
@@ -103,7 +105,7 @@ fun MathBlock(
         }
     }
 
-    LaunchedEffect(engine, source, format, display, preamble, wrapWidth) {
+    LaunchedEffect(engine, source, format, display, preamble, wrapWidth, wrapAlign) {
         speech = if (source.isEmpty()) {
             ""
         } else {

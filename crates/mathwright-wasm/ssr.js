@@ -19,6 +19,7 @@ import {
   normalizeCopyMode,
   normalizeError,
   normalizeFit,
+  normalizeWrapAlign,
   normalizeWrapWidth,
   textLayerMarkup,
 } from "./element-shared.js";
@@ -205,6 +206,11 @@ function normalizeOptions(options, { html }) {
   const display = Boolean(options.display);
   const fit = normalizeFit(options.fit ?? null);
   const wrapWidth = normalizeWrapWidth(options.wrapWidth ?? null);
+  const requestedWrapAlign = normalizeWrapAlign(options.wrapAlign ?? null);
+  if (requestedWrapAlign !== null && wrapWidth === null) {
+    throw invalidArgumentError("wrapAlign requires wrapWidth");
+  }
+  const wrapAlign = wrapWidth === null ? null : (requestedWrapAlign ?? "center");
   const color = normalizeColor(options.color ?? null);
   const preamble = options.preamble === undefined || options.preamble === null ? "" : String(options.preamble);
   if (preamble.length > 0 && format !== "tex") {
@@ -222,7 +228,7 @@ function normalizeOptions(options, { html }) {
     throw invalidArgumentError("fontUrl is required with font for renderFormulaHtml");
   }
   const textFonts = normalizeTextFonts(options.textFonts);
-  return { format, display, fit, wrapWidth, color, preamble, ariaLabel, selectable, copy, fontUrl, font, textFonts };
+  return { format, display, fit, wrapWidth, wrapAlign, color, preamble, ariaLabel, selectable, copy, fontUrl, font, textFonts };
 }
 
 async function renderInternal(input, normalized) {
@@ -236,24 +242,26 @@ async function renderInternal(input, normalized) {
     try {
       realm.engine.setDefaultMathFont(fontId);
       applyTextFontChain(realm, textFontIds);
-      const options = { format: normalized.format, display: normalized.display };
-      if (normalized.wrapWidth !== null) options.wrapWidth = normalized.wrapWidth;
+      const requestOptions = { format: normalized.format, display: normalized.display };
+      if (normalized.preamble.length > 0) requestOptions.preamble = normalized.preamble;
+      const layoutOptions = { ...requestOptions };
+      if (normalized.wrapWidth !== null) {
+        layoutOptions.wrapWidth = normalized.wrapWidth;
+        layoutOptions.wrapAlign = normalized.wrapAlign;
+      }
+      const options = { ...layoutOptions };
       if (normalized.color !== null) {
         options.color = normalized.color;
         options.colorMode = "resolved";
       }
-      if (normalized.preamble.length > 0) options.preamble = normalized.preamble;
       const svgResult = realm.engine.renderSvg(input, options, DEFAULT_PX_PER_EM);
-      const extraOptions = { format: normalized.format, display: normalized.display };
-      if (normalized.wrapWidth !== null) extraOptions.wrapWidth = normalized.wrapWidth;
-      if (normalized.preamble.length > 0) extraOptions.preamble = normalized.preamble;
-      const metrics = realm.engine.layout(input, extraOptions);
-      const measurements = realm.engine.measure(input, normalized.format, extraOptions);
-      const mathmlResult = realm.engine.renderMathMl(input, extraOptions);
-      const texResult = realm.engine.exportText(input, "tex", extraOptions);
+      const metrics = realm.engine.layout(input, layoutOptions);
+      const measurements = realm.engine.measure(input, normalized.format, layoutOptions);
+      const mathmlResult = realm.engine.renderMathMl(input, requestOptions);
+      const texResult = realm.engine.exportText(input, "tex", requestOptions);
       const unicodemathResult =
         normalized.copy === "unicodemath"
-          ? realm.engine.exportText(input, "unicodemath", extraOptions)
+          ? realm.engine.exportText(input, "unicodemath", requestOptions)
           : null;
       const copyText =
         normalized.copy === null
@@ -302,6 +310,7 @@ export async function renderFormulaHtml(input, options = {}) {
     display: normalized.display,
     fit: normalized.fit,
     wrapWidth: normalized.wrapWidth,
+    wrapAlign: normalized.wrapAlign,
     color: normalized.color,
     fontUrl: normalized.fontUrl,
     textFontUrl,
@@ -318,6 +327,7 @@ export async function renderFormulaHtml(input, options = {}) {
   if (normalized.fit === "scale") attributes.push('fit="scale"');
   if (normalized.wrapWidth !== null) {
     attributes.push(`wrap-width="${escapeHtmlAttribute(String(normalized.wrapWidth))}"`);
+    attributes.push(`wrap-align="${escapeHtmlAttribute(normalized.wrapAlign)}"`);
   }
   if (normalized.color !== null) attributes.push(`color="${escapeHtmlAttribute(normalized.color)}"`);
   if (normalized.fontUrl.length > 0) attributes.push(`font-url="${escapeHtmlAttribute(normalized.fontUrl)}"`);

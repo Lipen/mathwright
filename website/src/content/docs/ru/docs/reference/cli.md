@@ -29,6 +29,7 @@ description: "Крейт mathwright-cli собирает бинарник mathwr
 | `--font <FONT>` | встроенный Latin Modern Math | Путь к шрифту с таблицами математики OpenType |
 | `--display` | выключено | Использовать стиль display в корне |
 | `--wrap-width <EM>` | нет | Необязательная ширина переноса корневой display-строки; inspect, measure, hash, render и verify |
+| `--wrap-align <MODE>` | `center` | Выравнивание перенесённых display-строк: `center` или `left`; требует `--wrap-width` |
 | `--input-file <FILE>` | нет | Читать входные байты из файла вместо позиционного аргумента |
 | `--json` | выключено | Вывести одну обёртку `agent-response/1` |
 

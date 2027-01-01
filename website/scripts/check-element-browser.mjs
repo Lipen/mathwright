@@ -226,8 +226,11 @@ const unwrappedSize = svgSize(unwrappedSvg.svg);
 const wrappedSize = svgSize(wrappedSvg.svg);
 assert.ok(wrappedSize.width < unwrappedSize.width, "wrapWidth narrows the widest line");
 assert.ok(wrappedSize.height > unwrappedSize.height, "wrapWidth adds lines to the SVG");
+const wrappedLeftSvg = await ssr.renderFormulaSvg(wrapTex, { display: true, wrapWidth: 8, wrapAlign: "left" });
+assert.notEqual(wrappedLeftSvg.svg, wrappedSvg.svg, "wrapAlign left changes wrapped line positions");
 const ssrWrappedHtml = await ssr.renderFormulaHtml(wrapTex, { display: true, wrapWidth: 8 });
 assert.ok(ssrWrappedHtml.includes('wrap-width="8"'), "SSR HTML exposes wrap-width");
+assert.ok(ssrWrappedHtml.includes('wrap-align="center"'), "SSR HTML exposes default wrap-align");
 await assert.rejects(
   () => ssr.renderFormulaHtml("x", { wrapWidth: 0 }),
   (error) => error.name === "MathwrightError" && error.code === "invalid_argument",
@@ -237,6 +240,11 @@ await assert.rejects(
   () => ssr.renderFormulaHtml("x+y", { wrapWidth: 8 }),
   (error) => error.name === "MathwrightError" && error.code === "invalid_argument",
   "SSR rejects wrapWidth without display",
+);
+await assert.rejects(
+  () => ssr.renderFormulaHtml("x", { wrapAlign: "left" }),
+  (error) => error.name === "MathwrightError" && error.code === "invalid_argument",
+  "SSR rejects wrapAlign without wrapWidth",
 );
 await assert.rejects(
   () => ssr.renderFormulaHtml("x", { fit: "bogus" }),
@@ -1255,6 +1263,8 @@ try {
     const element = document.createElement("mathwright-formula");
     element.streaming = true;
     element.display = true;
+    element.wrapWidth = 4;
+    element.wrapAlign = "left";
     element.color = "crimson";
     element.preamble = "\\newcommand{\\R}{\\mathbb{R}}";
     element.setAttribute("aria-label", "Streamed formula");
@@ -1290,6 +1300,8 @@ try {
     }
     const strict = document.createElement("mathwright-formula");
     strict.display = true;
+    strict.wrapWidth = 4;
+    strict.wrapAlign = "left";
     strict.color = "crimson";
     strict.preamble = element.preamble;
     strict.setAttribute("aria-label", "Streamed formula");
@@ -1639,11 +1651,20 @@ try {
     await new Promise((resolve) => requestAnimationFrame(resolve));
     const svg = element.shadowRoot.querySelector("svg");
     const measurement = await element.measure();
+    const centeredSvg = svg.outerHTML;
+    const alignRender = waitRender(element);
+    element.wrapAlign = "left";
+    await alignRender;
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    const leftSvg = element.shadowRoot.querySelector("svg");
     const state = {
       attribute: element.getAttribute("wrap-width"),
       property: element.wrapWidth,
-      svgWidth: svg.getBoundingClientRect().width,
-      svgHeight: svg.getBoundingClientRect().height,
+      alignAttribute: element.getAttribute("wrap-align"),
+      alignProperty: element.wrapAlign,
+      leftChanged: leftSvg.outerHTML !== centeredSvg,
+      svgWidth: leftSvg.getBoundingClientRect().width,
+      svgHeight: leftSvg.getBoundingClientRect().height,
       plainHeight,
       hostWidth: element.clientWidth,
       scrollWidth: element.scrollWidth,
@@ -1674,10 +1695,24 @@ try {
       inlineWrapError = { name: error.name, code: error.code };
     }
     inlineWrap.remove();
-    return { state, invalidError, inlineWrapError };
+    const alignWithoutWidth = document.createElement("mathwright-formula");
+    alignWithoutWidth.source = "x";
+    alignWithoutWidth.setAttribute("wrap-align", "left");
+    document.querySelector("#app").append(alignWithoutWidth);
+    let alignWithoutWidthError = null;
+    try {
+      await alignWithoutWidth.render();
+    } catch (error) {
+      alignWithoutWidthError = { name: error.name, code: error.code };
+    }
+    alignWithoutWidth.remove();
+    return { state, invalidError, inlineWrapError, alignWithoutWidthError };
   }, wrapTex);
   assert.equal(wrapState.state.attribute, "8");
   assert.equal(wrapState.state.property, 8);
+  assert.equal(wrapState.state.alignAttribute, "left");
+  assert.equal(wrapState.state.alignProperty, "left");
+  assert.equal(wrapState.state.leftChanged, true, "wrapAlign changes rendered line placement");
   assert.ok(wrapState.state.svgWidth <= 8 * wrapState.state.fontSize + 2, "wrap width caps the SVG width");
   assert.ok(wrapState.state.svgHeight > wrapState.state.plainHeight + 4, "wrapped SVG has multiple lines");
   assert.ok(wrapState.state.scrollWidth <= wrapState.state.hostWidth + 1, "wrapped formula fits its host width");
@@ -1686,6 +1721,8 @@ try {
   assert.equal(wrapState.invalidError?.code, "invalid_argument");
   assert.equal(wrapState.inlineWrapError?.name, "MathwrightError");
   assert.equal(wrapState.inlineWrapError?.code, "invalid_argument");
+  assert.equal(wrapState.alignWithoutWidthError?.name, "MathwrightError");
+  assert.equal(wrapState.alignWithoutWidthError?.code, "invalid_argument");
   ok("display row wrapping");
 
   const preambleState = await page.evaluate(async ({ operatorPreamble, oversizedPreamble }) => {

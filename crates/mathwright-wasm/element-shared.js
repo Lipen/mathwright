@@ -10,6 +10,7 @@ export const OBSERVED_ATTRIBUTES = [
   "display",
   "fit",
   "wrap-width",
+  "wrap-align",
   "color",
   "font-url",
   "text-font-url",
@@ -332,6 +333,14 @@ export function normalizeWrapWidth(value) {
   return hundredths / 100;
 }
 
+export function normalizeWrapAlign(value) {
+  if (value === null || value === undefined) return null;
+  const raw = String(value).trim().toLowerCase();
+  if (raw.length === 0) return null;
+  if (raw === "left" || raw === "center") return raw;
+  throw invalidArgumentError(`wrap-align must be left or center, got ${JSON.stringify(value)}`);
+}
+
 export function normalizeFit(value) {
   if (value === null || value === undefined) return "scroll";
   const raw = String(value).trim().toLowerCase();
@@ -383,6 +392,8 @@ export function computeSsrKey(options) {
   const copy = selectable ? normalizeCopyMode(options.copy ?? null) : "tex";
   const fit = normalizeFit(options.fit ?? null);
   const wrapWidth = normalizeWrapWidth(options.wrapWidth ?? null);
+  const wrapAlign = normalizeWrapAlign(options.wrapAlign ?? null);
+  const resolvedWrapAlign = wrapWidth === null ? "" : (wrapAlign ?? "center");
   const textFontUrl = canonicalTextFontUrl(options.textFontUrl ?? "");
   const canonical = JSON.stringify([
     SSR_SCHEMA,
@@ -391,6 +402,7 @@ export function computeSsrKey(options) {
     Boolean(options.display),
     fit,
     wrapWidth ?? "",
+    resolvedWrapAlign,
     normalizeColor(options.color ?? null) ?? "",
     options.fontUrl ?? "",
     options.preamble ?? "",

@@ -12,7 +12,7 @@ use mathwright_core::{
     Diagnostic, InputFormat, Limits, MathwrightError, SchemaVersions, WrapOptions,
 };
 #[cfg(any(feature = "svg", feature = "pdf", feature = "raster"))]
-use mathwright_core::{LayoutOptions, RequestOptions};
+use mathwright_core::{LayoutRequestOptions, RequestOptions};
 use mathwright_scene::Color;
 
 pub use mathwright_core::DiagnosticStage;
@@ -384,35 +384,23 @@ pub fn render_artifacts(
         preamble: options.preamble.clone(),
         limits: options.limits.clone(),
         inspect: None,
+    };
+    let layout_request = LayoutRequestOptions {
+        request: request.clone(),
         wrap: options.wrap,
     };
-    let (input_format, layout_output, parsed_for_mathml, diagnostics) = if options.limits.is_some()
-    {
-        let input_format = if options.format == InputFormat::Auto {
-            engine.parse_request(input, &request)?.format
-        } else {
-            options.format
-        };
-        let layout_output = engine.layout_request(input, &request)?;
-        let diagnostics = layout_output.diagnostics.clone();
-        (input_format, layout_output, None, diagnostics)
-    } else {
-        let parsed = engine.parse_request(input, &request)?;
-        let input_format = parsed.format;
-        let layout_output = engine.layout_ir(
-            &parsed.document,
-            LayoutOptions {
-                display: options.display,
-            },
-        )?;
-        let mut diagnostics = parsed.diagnostics.clone();
-        for diagnostic in &layout_output.diagnostics {
-            if !diagnostics.contains(diagnostic) {
-                diagnostics.push(diagnostic.clone());
-            }
+    let parsed = engine.parse_request(input, &request)?;
+    let input_format = parsed.format;
+    let layout_output = engine.layout_request(input, &layout_request)?;
+    let mut diagnostics = parsed.diagnostics.clone();
+    for diagnostic in &layout_output.diagnostics {
+        if !diagnostics.contains(diagnostic) {
+            diagnostics.push(diagnostic.clone());
         }
-        (input_format, layout_output, Some(parsed), diagnostics)
-    };
+    }
+    let parsed_for_mathml = requested
+        .contains(&ArtifactKind::Mathml)
+        .then_some(parsed.document);
     let mut layout_output = layout_output;
     if let Some(group) = layout_output.scene.groups.first_mut()
         && let Ok(text) = std::str::from_utf8(input)
@@ -420,13 +408,7 @@ pub fn render_artifacts(
         group.tex = Some(std::sync::Arc::from(text));
     }
     let scene = &layout_output.scene;
-    let mathml_document = match parsed_for_mathml {
-        Some(parsed) => Some(parsed.document),
-        None if requested.contains(&ArtifactKind::Mathml) => {
-            Some(engine.parse_request(input, &request)?.document)
-        }
-        None => None,
-    };
+    let mathml_document = parsed_for_mathml;
     let resolved_color = options.color.unwrap_or(Color::BLACK);
     let color_mode = if options.color.is_some() {
         mathwright_render::ColorMode::Resolved

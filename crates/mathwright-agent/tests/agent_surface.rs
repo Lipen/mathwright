@@ -265,3 +265,24 @@ fn limit_diagnostics_include_limit_and_actual_values() {
     );
     assert!(matches!(error, MathwrightError::ResourceLimit { .. }));
 }
+
+#[cfg(any(feature = "svg", feature = "pdf", feature = "raster"))]
+#[test]
+fn render_artifacts_wrap_display_rows_without_request_limits() {
+    let engine = engine();
+    let formula = br"\sum_{k=1}^{n}\frac{\alpha_k \beta_k}{\gamma_k + \delta_k} = \frac{\sum_{k=1}^{n}\alpha_k \beta_k}{1 + \sum_{k=1}^{n}\gamma_k \delta_k} + \frac{\sum_{j=1}^{m}\lambda_j \mu_j}{\sum_{j=1}^{m}\rho_j \sigma_j}";
+    let plain_options = AgentRenderOptions {
+        display: true,
+        wrap: None,
+        ..AgentRenderOptions::default()
+    };
+    let wrapped_options = AgentRenderOptions {
+        wrap: Some(mathwright_core::WrapOptions::from_em(16.0).unwrap()),
+        ..plain_options.clone()
+    };
+    let kinds = [ArtifactKind::CanvasCommands];
+    let plain = render_artifacts(&engine, formula, &plain_options, &kinds).unwrap();
+    let wrapped = render_artifacts(&engine, formula, &wrapped_options, &kinds).unwrap();
+    assert!(wrapped.width < plain.width);
+    assert!(wrapped.ascent + wrapped.descent > plain.ascent + plain.descent);
+}

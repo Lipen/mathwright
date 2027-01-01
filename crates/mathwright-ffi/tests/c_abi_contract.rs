@@ -510,7 +510,24 @@ fn c_abi_roundtrips_request_fonts_render_commands_and_errors() {
         );
         assert!(wrapped_width < plain_width);
         assert!(wrapped_ascent + wrapped_descent > plain_ascent + plain_descent);
+        display_request.wrap_width = 8.0;
+        display_request.wrap_align = mathwright_ffi::MW_WRAP_ALIGN_LEFT;
+        let mut left_scene = ptr::null_mut();
+        assert_eq!(
+            mw_engine_layout_input(
+                engine,
+                &display_request,
+                long.as_ptr(),
+                long.len(),
+                &mut left_scene
+            ),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        if !left_scene.is_null() {
+            mw_scene_destroy(left_scene);
+        }
         display_request.wrap_width = -1.0;
+        display_request.wrap_align = mathwright_ffi::MW_WRAP_ALIGN_CENTER;
         let mut bad_scene = ptr::null_mut();
         assert_eq!(
             mw_engine_layout_input(
@@ -525,6 +542,53 @@ fn c_abi_roundtrips_request_fonts_render_commands_and_errors() {
         if !bad_scene.is_null() {
             mw_scene_destroy(bad_scene);
         }
+        display_request.wrap_width = 0.0;
+        display_request.wrap_align = mathwright_ffi::MW_WRAP_ALIGN_LEFT;
+        let mut bad_align_scene = ptr::null_mut();
+        assert_eq!(
+            mw_engine_layout_input(
+                engine,
+                &display_request,
+                long.as_ptr(),
+                long.len(),
+                &mut bad_align_scene
+            ),
+            mathwright_ffi::mw_status::MW_ERR_INVALID_ARGUMENT
+        );
+        if !bad_align_scene.is_null() {
+            mw_scene_destroy(bad_align_scene);
+        }
+        display_request.wrap_width = 8.0;
+        display_request.wrap_align = 99;
+        let mut bad_align_value = ptr::null_mut();
+        assert_eq!(
+            mw_engine_layout_input(
+                engine,
+                &display_request,
+                long.as_ptr(),
+                long.len(),
+                &mut bad_align_value
+            ),
+            mathwright_ffi::mw_status::MW_ERR_INVALID_ARGUMENT
+        );
+        if !bad_align_value.is_null() {
+            mw_scene_destroy(bad_align_value);
+        }
+        display_request.wrap_width = 8.0;
+        display_request.wrap_align = mathwright_ffi::MW_WRAP_ALIGN_CENTER;
+        let mut parse_json = ptr::null_mut();
+        let mut parse_len = 0usize;
+        assert_eq!(
+            mw_engine_parse_json(
+                engine,
+                &display_request,
+                long.as_ptr(),
+                long.len(),
+                &mut parse_json,
+                &mut parse_len
+            ),
+            mathwright_ffi::mw_status::MW_ERR_INVALID_ARGUMENT
+        );
         mw_scene_destroy(wrapped_scene);
         mw_scene_destroy(plain_scene);
         mw_scene_destroy(scene);

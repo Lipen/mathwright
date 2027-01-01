@@ -4,7 +4,8 @@
 use std::sync::Arc;
 
 use mathwright_core::{
-    Engine, InputFormat, LayoutOptions, Limits, LimitsProfile, MathwrightError, RequestOptions,
+    Engine, InputFormat, LayoutOptions, LayoutRequestOptions, Limits, LimitsProfile,
+    MathwrightError, RequestOptions,
 };
 
 fn engine_with_lm() -> Engine {
@@ -67,7 +68,10 @@ fn request_limits_override_is_scoped_and_reports_typed_limit_fields() {
         ..Limits::default()
     });
     let error = engine
-        .layout_request("x+y".as_bytes(), &strict)
+        .layout_request(
+            "x+y".as_bytes(),
+            &LayoutRequestOptions::from_request(strict.clone()),
+        )
         .unwrap_err();
     let info = error.info(Some("tex"));
     assert_eq!(info.kind, mathwright_core::ErrorKind::ResourceLimit);
@@ -96,7 +100,7 @@ fn request_limits_override_is_scoped_and_reports_typed_limit_fields() {
     );
 
     let ok = engine
-        .layout_request("x+y".as_bytes(), &RequestOptions::new())
+        .layout_request("x+y".as_bytes(), &LayoutRequestOptions::new())
         .unwrap();
     assert_eq!(
         ok.scene.width,
@@ -113,7 +117,10 @@ fn request_preamble_is_compiled_per_call_and_tagged_as_preamble_source() {
     let engine = engine_with_lm();
     let with_macro = RequestOptions::new().with_preamble(r"\newcommand{\vx}{x}");
     let output = engine
-        .layout_request(r"\vx + 1".as_bytes(), &with_macro)
+        .layout_request(
+            r"\vx + 1".as_bytes(),
+            &LayoutRequestOptions::from_request(with_macro.clone()),
+        )
         .unwrap();
     assert!(!output.scene.items.is_empty());
     assert!(engine.preamble().is_empty());
@@ -148,7 +155,10 @@ fn strict_request_limits_do_not_reuse_a_looser_cached_layout() {
         ..Limits::default()
     });
     engine
-        .layout_request(expression.as_bytes(), &loose)
+        .layout_request(
+            expression.as_bytes(),
+            &LayoutRequestOptions::from_request(loose.clone()),
+        )
         .unwrap();
     assert_eq!(engine.cache_len(), 1);
     let strict = RequestOptions::new().with_limits(Limits {
@@ -156,7 +166,10 @@ fn strict_request_limits_do_not_reuse_a_looser_cached_layout() {
         ..Limits::default()
     });
     let error = engine
-        .layout_request(expression.as_bytes(), &strict)
+        .layout_request(
+            expression.as_bytes(),
+            &LayoutRequestOptions::from_request(strict.clone()),
+        )
         .unwrap_err();
     assert!(matches!(error, MathwrightError::ResourceLimit { .. }));
     assert_eq!(engine.cache_len(), 1);
@@ -169,9 +182,13 @@ fn zero_cache_entries_is_a_literal_limit() {
         max_cache_entries: 0,
         ..Limits::default()
     });
-    engine.layout_request(b"x", &no_cache).unwrap();
+    engine
+        .layout_request(b"x", &LayoutRequestOptions::from_request(no_cache.clone()))
+        .unwrap();
     assert_eq!(engine.cache_len(), 0);
-    engine.layout_request(b"x", &RequestOptions::new()).unwrap();
+    engine
+        .layout_request(b"x", &LayoutRequestOptions::new())
+        .unwrap();
     assert_eq!(engine.cache_len(), 1);
 }
 

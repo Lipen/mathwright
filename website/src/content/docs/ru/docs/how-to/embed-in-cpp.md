@@ -32,7 +32,7 @@ int main() {
 ```
 
 `Engine::layout` возвращает `Scene`, который можно переиспользовать для нескольких отрисовок, а `Engine::render_svg`, `Engine::render_rgba` и `Engine::to_commands` дают однострочные обёртки над вёрсткой.
-`RequestOptions` несёт `format`, `display`, `wrap_width`, `preamble` и лимиты на вызов, а `InspectOptions` несёт `sections`, `depth`, `limit` и `offset`.
+`RequestOptions` несёт `format`, `display`, `wrap_width`, `wrap_align`, `preamble` и лимиты на вызов, а `InspectOptions` несёт `sections`, `depth`, `limit` и `offset`. Поля переноса применяются только к операциям с вёрсткой.
 `Scene::warnings_json()` возвращает предупреждения вёрстки, а `Scene::to_commands(options)` возвращает `draw-commands/1`.
 `Engine::placeholder(input, request)` собирает метрики вёрстки с draw commands в `em`/`theme` в `mathwright::Placeholder` для host-controlled абзаца без новой wire-схемы.
 `Engine::limits()` возвращает типизированный снимок `mathwright::Limits`, `Engine::set_limits` принимает ту же структуру, а `set_limits_profile` или `limits_for_profile` выбирают `default` или `untrusted`.

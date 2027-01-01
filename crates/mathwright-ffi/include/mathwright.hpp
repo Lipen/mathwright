@@ -163,6 +163,14 @@ struct Limits {
     uint64_t max_cache_entries = 0;
 };
 
+/// Alignment of wrapped display lines.
+enum class WrapAlign : uint32_t {
+    /// Center every visual line inside the widest line.
+    Center = MW_WRAP_ALIGN_CENTER,
+    /// Place every visual line at the left edge.
+    Left = MW_WRAP_ALIGN_LEFT,
+};
+
 /// Request-scoped options shared by parse, validate, inspect, measure, layout and MathML calls.
 ///
 /// The format defaults to canonical TeX. Set `format = "auto"` explicitly to request detection.
@@ -178,6 +186,8 @@ struct RequestOptions {
     std::optional<Limits> limits;
     /// Optional display root row wrapping width in `em`; requires `display`.
     std::optional<double> wrap_width;
+    /// Optional display wrap alignment; defaults to centered.
+    std::optional<WrapAlign> wrap_align;
 };
 
 /// Filtering and pagination options for inspection output.
@@ -509,6 +519,9 @@ public:
         }
         if (options.wrap_width.has_value()) {
             raw_.wrap_width = *options.wrap_width;
+        }
+        if (options.wrap_align.has_value()) {
+            raw_.wrap_align = static_cast<uint32_t>(*options.wrap_align);
         }
     }
 

@@ -469,6 +469,7 @@ struct RequestOptionsOwner {
     limits: Option<mw_limits_t>,
     display: bool,
     wrap_width: f64,
+    wrap_align: u32,
 }
 
 impl RequestOptionsOwner {
@@ -490,6 +491,7 @@ impl RequestOptionsOwner {
             options.flags |= MW_REQUEST_DISPLAY;
         }
         options.wrap_width = self.wrap_width;
+        options.wrap_align = self.wrap_align;
         options
     }
 }
@@ -501,6 +503,7 @@ fn request_options_owner(
     preamble: jstring,
     limits: jlongArray,
     wrap_width: jdouble,
+    wrap_align: jint,
 ) -> Result<RequestOptionsOwner, Failure> {
     let format = required_c_string(env, format, "format")?;
     let preamble = if preamble.is_null() {
@@ -515,6 +518,8 @@ fn request_options_owner(
         limits,
         display: display != 0,
         wrap_width,
+        wrap_align: u32::try_from(wrap_align)
+            .map_err(|_| Failure::invalid("wrap_align must be 0 for center or 1 for left"))?,
     })
 }
 
@@ -970,11 +975,14 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_parseJson<'local
     preamble: jstring,
     limits: jlongArray,
     wrap_width: jdouble,
+    wrap_align: jint,
     input: jbyteArray,
 ) -> jstring {
     jni_guard(&mut env, ptr::null_mut(), |env| {
         let engine = engine_pointer(engine_handle)?;
-        let owner = request_options_owner(env, format, display, preamble, limits, wrap_width)?;
+        let owner = request_options_owner(
+            env, format, display, preamble, limits, wrap_width, wrap_align,
+        )?;
         let options = owner.options();
         let bytes = java_bytes(env, input, "input")?;
         let mut out_pointer: *mut u8 = ptr::null_mut();
@@ -1008,11 +1016,14 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_inspectJson<'loc
     preamble: jstring,
     limits: jlongArray,
     wrap_width: jdouble,
+    wrap_align: jint,
     input: jbyteArray,
 ) -> jstring {
     jni_guard(&mut env, ptr::null_mut(), |env| {
         let engine = engine_pointer(engine_handle)?;
-        let owner = request_options_owner(env, format, display, preamble, limits, wrap_width)?;
+        let owner = request_options_owner(
+            env, format, display, preamble, limits, wrap_width, wrap_align,
+        )?;
         let options = owner.options();
         let bytes = java_bytes(env, input, "input")?;
         let mut out_pointer: *mut u8 = ptr::null_mut();
@@ -1046,6 +1057,7 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_inspectJsonFilte
     preamble: jstring,
     limits: jlongArray,
     wrap_width: jdouble,
+    wrap_align: jint,
     input: jbyteArray,
     sections: jobjectArray,
     depth: jint,
@@ -1054,7 +1066,9 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_inspectJsonFilte
 ) -> jstring {
     jni_guard(&mut env, ptr::null_mut(), |env| {
         let engine = engine_pointer(engine_handle)?;
-        let owner = request_options_owner(env, format, display, preamble, limits, wrap_width)?;
+        let owner = request_options_owner(
+            env, format, display, preamble, limits, wrap_width, wrap_align,
+        )?;
         let options = owner.options();
         let bytes = java_bytes(env, input, "input")?;
         let section_strings = optional_java_string_array(env, sections, "sections")?;
@@ -1114,11 +1128,14 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_measureJson<'loc
     preamble: jstring,
     limits: jlongArray,
     wrap_width: jdouble,
+    wrap_align: jint,
     input: jbyteArray,
 ) -> jstring {
     jni_guard(&mut env, ptr::null_mut(), |env| {
         let engine = engine_pointer(engine_handle)?;
-        let owner = request_options_owner(env, format, display, preamble, limits, wrap_width)?;
+        let owner = request_options_owner(
+            env, format, display, preamble, limits, wrap_width, wrap_align,
+        )?;
         let options = owner.options();
         let bytes = java_bytes(env, input, "input")?;
         let mut out_pointer: *mut u8 = ptr::null_mut();
@@ -1152,11 +1169,14 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_sourceRegionsJso
     preamble: jstring,
     limits: jlongArray,
     wrap_width: jdouble,
+    wrap_align: jint,
     input: jbyteArray,
 ) -> jstring {
     jni_guard(&mut env, ptr::null_mut(), |env| {
         let engine = engine_pointer(engine_handle)?;
-        let owner = request_options_owner(env, format, display, preamble, limits, wrap_width)?;
+        let owner = request_options_owner(
+            env, format, display, preamble, limits, wrap_width, wrap_align,
+        )?;
         let options = owner.options();
         let bytes = java_bytes(env, input, "input")?;
         let mut out_pointer: *mut u8 = ptr::null_mut();
@@ -1191,11 +1211,14 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_validateJson<'lo
     preamble: jstring,
     limits: jlongArray,
     wrap_width: jdouble,
+    wrap_align: jint,
     input: jbyteArray,
 ) -> jstring {
     jni_guard(&mut env, ptr::null_mut(), |env| {
         let engine = engine_pointer(engine_handle)?;
-        let owner = request_options_owner(env, format, display, preamble, limits, wrap_width)?;
+        let owner = request_options_owner(
+            env, format, display, preamble, limits, wrap_width, wrap_align,
+        )?;
         let options = owner.options();
         let bytes = java_bytes(env, input, "input")?;
         let mut out_pointer: *mut u8 = ptr::null_mut();
@@ -1229,6 +1252,7 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_layout<'local>(
     preamble: jstring,
     limits: jlongArray,
     wrap_width: jdouble,
+    wrap_align: jint,
 ) -> jlong {
     jni_guard(&mut env, 0, |env| {
         let engine = engine_pointer(engine_handle)?;
@@ -1246,6 +1270,8 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_layout<'local>(
             limits,
             display: display != 0,
             wrap_width,
+            wrap_align: u32::try_from(wrap_align)
+                .map_err(|_| Failure::invalid("wrap_align must be 0 for center or 1 for left"))?,
         };
         let options = owner.options();
         let text = required_java_string(env, tex, "tex")?;
@@ -1273,11 +1299,14 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_layoutInput<'loc
     preamble: jstring,
     limits: jlongArray,
     wrap_width: jdouble,
+    wrap_align: jint,
     input: jbyteArray,
 ) -> jlong {
     jni_guard(&mut env, 0, |env| {
         let engine = engine_pointer(engine_handle)?;
-        let owner = request_options_owner(env, format, display, preamble, limits, wrap_width)?;
+        let owner = request_options_owner(
+            env, format, display, preamble, limits, wrap_width, wrap_align,
+        )?;
         let options = owner.options();
         let bytes = java_bytes(env, input, "input")?;
         let mut scene: *mut mw_scene = ptr::null_mut();
@@ -1305,11 +1334,14 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_renderMathml<'lo
     preamble: jstring,
     limits: jlongArray,
     wrap_width: jdouble,
+    wrap_align: jint,
     input: jbyteArray,
 ) -> jobjectArray {
     jni_guard(&mut env, ptr::null_mut(), |env| {
         let engine = engine_pointer(engine_handle)?;
-        let owner = request_options_owner(env, format, display, preamble, limits, wrap_width)?;
+        let owner = request_options_owner(
+            env, format, display, preamble, limits, wrap_width, wrap_align,
+        )?;
         let options = owner.options();
         let bytes = java_bytes(env, input, "input")?;
         let mut buffer = empty_buffer();
@@ -1347,12 +1379,15 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_exportTextJson<'
     preamble: jstring,
     limits: jlongArray,
     wrap_width: jdouble,
+    wrap_align: jint,
     target: jstring,
     input: jbyteArray,
 ) -> jstring {
     jni_guard(&mut env, ptr::null_mut(), |env| {
         let engine = engine_pointer(engine_handle)?;
-        let owner = request_options_owner(env, format, display, preamble, limits, wrap_width)?;
+        let owner = request_options_owner(
+            env, format, display, preamble, limits, wrap_width, wrap_align,
+        )?;
         let options = owner.options();
         let target = required_c_string(env, target, "target")?;
         let bytes = java_bytes(env, input, "input")?;
@@ -1389,11 +1424,14 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_speechJson<'loca
     preamble: jstring,
     limits: jlongArray,
     wrap_width: jdouble,
+    wrap_align: jint,
     input: jbyteArray,
 ) -> jstring {
     jni_guard(&mut env, ptr::null_mut(), |env| {
         let engine = engine_pointer(engine_handle)?;
-        let owner = request_options_owner(env, format, display, preamble, limits, wrap_width)?;
+        let owner = request_options_owner(
+            env, format, display, preamble, limits, wrap_width, wrap_align,
+        )?;
         let options = owner.options();
         let bytes = java_bytes(env, input, "input")?;
         let mut out_pointer: *mut u8 = ptr::null_mut();

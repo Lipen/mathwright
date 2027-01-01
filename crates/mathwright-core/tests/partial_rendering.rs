@@ -5,7 +5,9 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use mathwright_core::{Engine, ErrorKind, InputFormat, LayoutOptions, Limits, RequestOptions};
+use mathwright_core::{
+    Engine, ErrorKind, InputFormat, LayoutOptions, LayoutRequestOptions, Limits,
+};
 
 const LM_MATH: &[u8] = include_bytes!("../../../fonts/latinmodern-math.otf");
 
@@ -132,7 +134,7 @@ fn partial_layout_preserves_genuine_errors() {
 fn partial_layout_uses_request_preamble_and_limits() {
     let engine = engine();
     let source = r"\R + \frac{a}{";
-    let request = RequestOptions::new()
+    let request = LayoutRequestOptions::new()
         .with_format(InputFormat::Tex)
         .with_preamble(r"\newcommand{\R}{\mathbb{R}}");
     let partial = engine
@@ -146,7 +148,7 @@ fn partial_layout_uses_request_preamble_and_limits() {
         max_input_bytes: 4,
         ..Limits::default()
     };
-    let limited = RequestOptions::new()
+    let limited = LayoutRequestOptions::new()
         .with_format(InputFormat::Tex)
         .with_limits(limits);
     let error = engine
@@ -386,4 +388,22 @@ fn partial_layout_covers_full_tex_corpus_prefixes() {
         prefixes >= 9_000,
         "expected full corpus prefixes, got {prefixes}"
     );
+}
+
+#[test]
+fn partial_wrap_final_scene_matches_strict_layout() {
+    let engine = engine();
+    let source = r"\sum_{k=1}^{n}\frac{\alpha_k \beta_k}{\gamma_k + \delta_k} = \frac{\sum_{k=1}^{n}\alpha_k \beta_k}{1 + \sum_{k=1}^{n}\gamma_k \delta_k} + \frac{\sum_{j=1}^{m}\lambda_j \mu_j}{\sum_{j=1}^{m}\rho_j \sigma_j}";
+    let wrap = mathwright_core::WrapOptions::from_em(14.0).unwrap();
+    let request = LayoutRequestOptions::new()
+        .with_display(true)
+        .with_wrap(wrap);
+    let strict = engine.layout_request(source.as_bytes(), &request).unwrap();
+    let partial = engine
+        .layout_partial_request(source.as_bytes(), &request)
+        .unwrap();
+    assert!(partial.complete);
+    assert!(partial.incomplete.is_empty());
+    assert_eq!(partial.output, strict);
+    assert!(strict.scene.groups.len() > 1);
 }

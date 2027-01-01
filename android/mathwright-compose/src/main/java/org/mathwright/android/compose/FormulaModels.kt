@@ -3,6 +3,7 @@ package org.mathwright.android.compose
 import androidx.compose.runtime.staticCompositionLocalOf
 import org.mathwright.android.InputFormat
 import org.mathwright.android.MathwrightEngine
+import org.mathwright.android.WrapAlign
 
 /** Description of one formula rendered by a Compose component. */
 data class FormulaInfo(
@@ -11,6 +12,7 @@ data class FormulaInfo(
     val display: Boolean = false,
     val preamble: String? = null,
     val wrapWidth: Double? = null,
+    val wrapAlign: WrapAlign? = null,
 )
 
 /** Human-readable formula error reported by the Compose layer. */

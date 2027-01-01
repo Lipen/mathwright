@@ -9,9 +9,10 @@
 use std::sync::{Arc, Mutex};
 
 use mathwright_core::{
-    DiagnosticStage, Engine, ErrorInfo, ErrorKind, InputFormat, InspectionFilter, Limits,
-    LimitsProfile, MathwrightError, RequestOptions, TextExportFormat, TextExportOptions,
-    WrapOptions, parse_input_format, to_omml_document, to_tex_document, to_unicode_math_document,
+    DiagnosticStage, Engine, ErrorInfo, ErrorKind, InputFormat, InspectionFilter,
+    LayoutRequestOptions, Limits, LimitsProfile, MathwrightError, RequestOptions, TextExportFormat,
+    TextExportOptions, WrapAlign, WrapOptions, parse_input_format, to_omml_document,
+    to_tex_document, to_unicode_math_document,
 };
 use mathwright_pdf::PdfOptions;
 use mathwright_raster::{RasterBackend, RasterOptions};
@@ -436,8 +437,24 @@ impl HostOptions {
             preamble: self.preamble.clone(),
             limits: self.limits.clone(),
             inspect: self.inspect.clone(),
+        }
+    }
+
+    fn layout_request(&self, format: InputFormat) -> LayoutRequestOptions {
+        LayoutRequestOptions {
+            request: self.request(format),
             wrap: self.wrap,
         }
+    }
+
+    fn reject_wrap(&self, env: Env, operation: &str) -> Result<()> {
+        if self.wrap.is_some() {
+            return Err(invalid_argument(
+                env,
+                format!("{operation} does not lay out math and rejects wrapWidth or wrapAlign"),
+            ));
+        }
+        Ok(())
     }
 }
 
@@ -482,14 +499,26 @@ fn parse_host_options(
         Some(limits) => Some(apply_limits(env, limits, engine_limits)?),
         None => None,
     };
-    let wrap = match opts.wrap_width {
-        Some(width) => Some(WrapOptions::from_em(width).ok_or_else(|| {
-            invalid_argument(
-                env,
-                "wrapWidth must be finite, positive and representable in em hundredths",
-            )
-        })?),
+    let wrap_align = match opts.wrap_align.as_deref() {
+        Some(text) => Some(
+            WrapAlign::parse(text)
+                .ok_or_else(|| invalid_argument(env, "wrapAlign must be left or center"))?,
+        ),
         None => None,
+    };
+    let wrap = match (opts.wrap_width, wrap_align) {
+        (Some(width), align) => Some(
+            WrapOptions::from_em_with_align(width, align.unwrap_or_default()).ok_or_else(|| {
+                invalid_argument(
+                    env,
+                    "wrapWidth must be finite, positive and representable in em hundredths",
+                )
+            })?,
+        ),
+        (None, Some(_)) => {
+            return Err(invalid_argument(env, "wrapAlign requires wrapWidth"));
+        }
+        (None, None) => None,
     };
     let mut sections: Option<Vec<String>> = None;
     let mut depth: Option<usize> = None;
@@ -737,6 +766,8 @@ pub struct LayoutOptions {
     pub preamble: Option<String>,
     /// Optional display root row wrapping width in em; requires display.
     pub wrap_width: Option<f64>,
+    /// Optional display wrap alignment: `left` or `center`.
+    pub wrap_align: Option<String>,
     /// Partial limits override for this request only.
     pub limits: Option<LimitsOptions>,
     /// Nested inspection filter.
@@ -1003,6 +1034,7 @@ impl MathwrightEngine {
     ) -> Result<serde_json::Value> {
         let engine = lock_engine(env, &self.engine)?;
         let options = parse_host_options(env, opts.as_ref(), engine.limits())?;
+        options.reject_wrap(env, "parse")?;
         let format = resolve_format(env, format, &options, InputFormat::Tex)?;
         let request = options.request(format);
         let parsed = engine
@@ -1024,9 +1056,9 @@ impl MathwrightEngine {
         let engine = lock_engine(env, &self.engine)?;
         let options = parse_host_options(env, opts.as_ref(), engine.limits())?;
         let format = resolve_format(env, format, &options, InputFormat::Tex)?;
-        let request = options.request(format);
+        let request = options.layout_request(format);
         let limit = effective_limits(&options, &engine).max_output_bytes;
-        if request.inspect.is_some() {
+        if request.request.inspect.is_some() {
             let value = engine
                 .inspect_request_json(input.as_bytes(), &request)
                 .map_err(|error| engine_error(env, &error, &input, options.preamble.as_deref()))?;
@@ -1052,7 +1084,7 @@ impl MathwrightEngine {
         let engine = lock_engine(env, &self.engine)?;
         let options = parse_host_options(env, opts.as_ref(), engine.limits())?;
         let format = resolve_format(env, format, &options, InputFormat::Tex)?;
-        let request = options.request(format);
+        let request = options.layout_request(format);
         let measurements = engine
             .measure_request(input.as_bytes(), &request)
             .map_err(|error| engine_error(env, &error, &input, options.preamble.as_deref()))?;
@@ -1071,6 +1103,7 @@ impl MathwrightEngine {
     ) -> Result<serde_json::Value> {
         let engine = lock_engine(env, &self.engine)?;
         let options = parse_host_options(env, opts.as_ref(), engine.limits())?;
+        options.reject_wrap(env, "validate")?;
         let format = resolve_format(env, format, &options, InputFormat::Tex)?;
         let request = options.request(format);
         let report = engine.validate_request(input.as_bytes(), &request);
@@ -1089,7 +1122,7 @@ impl MathwrightEngine {
         let engine = lock_engine(env, &self.engine)?;
         let options = parse_host_options(env, opts.as_ref(), engine.limits())?;
         let format = resolve_format(env, None, &options, InputFormat::Tex)?;
-        let request = options.request(format);
+        let request = options.layout_request(format);
         let output = engine
             .layout_request(input.as_bytes(), &request)
             .map_err(|error| engine_error(env, &error, &input, options.preamble.as_deref()))?;
@@ -1116,7 +1149,7 @@ impl MathwrightEngine {
         let engine = lock_engine(env, &self.engine)?;
         let options = parse_host_options(env, opts.as_ref(), engine.limits())?;
         let format = resolve_format(env, None, &options, InputFormat::Tex)?;
-        let request = options.request(format);
+        let request = options.layout_request(format);
         let px = render_px(env, px_per_em, &options, 1.0)?;
         let output = engine
             .layout_request(input.as_bytes(), &request)
@@ -1152,7 +1185,7 @@ impl MathwrightEngine {
         let engine = lock_engine(env, &self.engine)?;
         let options = parse_host_options(env, opts.as_ref(), engine.limits())?;
         let format = resolve_format(env, None, &options, InputFormat::Tex)?;
-        let request = options.request(format);
+        let request = options.layout_request(format);
         let px = render_px(env, px_per_em, &options, 1.0)?;
         let output = engine
             .layout_request(input.as_bytes(), &request)
@@ -1201,6 +1234,7 @@ impl MathwrightEngine {
     ) -> Result<serde_json::Value> {
         let engine = lock_engine(env, &self.engine)?;
         let options = parse_host_options(env, opts.as_ref(), engine.limits())?;
+        options.reject_wrap(env, "renderMathml")?;
         let format = resolve_format(env, None, &options, InputFormat::Tex)?;
         let request = options.request(format);
         let parsed = engine
@@ -1225,6 +1259,7 @@ impl MathwrightEngine {
     ) -> Result<serde_json::Value> {
         let engine = lock_engine(env, &self.engine)?;
         let options = parse_host_options(env, opts.as_ref(), engine.limits())?;
+        options.reject_wrap(env, "exportText")?;
         let format = resolve_format(env, None, &options, InputFormat::Tex)?;
         let request = options.request(format);
         let target_text = target.as_deref().unwrap_or("tex");
@@ -1269,6 +1304,7 @@ impl MathwrightEngine {
     ) -> Result<serde_json::Value> {
         let engine = lock_engine(env, &self.engine)?;
         let options = parse_host_options(env, opts.as_ref(), engine.limits())?;
+        options.reject_wrap(env, "speech")?;
         let format = resolve_format(env, None, &options, InputFormat::Tex)?;
         let request = options.request(format);
         let parsed = engine
@@ -1300,7 +1336,7 @@ impl MathwrightEngine {
         let engine = lock_engine(env, &self.engine)?;
         let options = parse_host_options(env, opts.as_ref(), engine.limits())?;
         let format = resolve_format(env, None, &options, InputFormat::Tex)?;
-        let request = options.request(format);
+        let request = options.layout_request(format);
         let px = render_px(env, px_per_em, &options, 1.0)?;
         let output = engine
             .layout_request(input.as_bytes(), &request)
@@ -1345,7 +1381,7 @@ impl MathwrightEngine {
         let engine = lock_engine(env, &self.engine)?;
         let options = parse_host_options(env, opts.as_ref(), engine.limits())?;
         let format = resolve_format(env, None, &options, InputFormat::Tex)?;
-        let request = options.request(format);
+        let request = options.layout_request(format);
         let pt_per_em = pt_per_em.unwrap_or(24.0);
         if !(pt_per_em.is_finite() && pt_per_em > 0.0) {
             return Err(invalid_argument(env, "ptPerEm must be finite and positive"));

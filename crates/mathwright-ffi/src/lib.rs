@@ -16,9 +16,9 @@ use std::sync::Mutex;
 
 use mathwright_core::{
     Capabilities, Diagnostic, DiagnosticStage, Engine, ErrorInfo, ErrorKind, InspectionFilter,
-    Limits, LimitsProfile, MathwrightError, RequestOptions, TextExportFormat, TextExportOptions,
-    ThreadModel, WrapOptions, parse_input_format, source_regions, to_math_ml_document_with_display,
-    to_omml_document, to_tex_document, to_unicode_math_document,
+    LayoutRequestOptions, Limits, LimitsProfile, MathwrightError, RequestOptions, TextExportFormat,
+    TextExportOptions, ThreadModel, WrapAlign, WrapOptions, parse_input_format, source_regions,
+    to_math_ml_document_with_display, to_omml_document, to_tex_document, to_unicode_math_document,
 };
 use mathwright_font::FontSet;
 use mathwright_raster::{RasterBackend, RasterOptions};
@@ -56,6 +56,10 @@ pub const MW_COLOR_SPACE_SRGB: u32 = 1;
 pub const MW_REQUEST_DISPLAY: u32 = 1;
 /// Request option enabling a complete limits override.
 pub const MW_REQUEST_LIMITS: u32 = 2;
+/// Wrapped display lines are centered inside the widest line.
+pub const MW_WRAP_ALIGN_CENTER: u32 = 0;
+/// Wrapped display lines start at the left edge.
+pub const MW_WRAP_ALIGN_LEFT: u32 = 1;
 /// Draw option enabling a pixel viewport.
 pub const MW_DRAW_VIEWPORT: u32 = 1;
 /// Draw option dropping items outside the viewport.
@@ -410,6 +414,8 @@ pub struct mw_request_options_t {
     pub limits: mw_limits_t,
     /// Optional display row wrapping width in `em`; `0` disables wrapping.
     pub wrap_width: f64,
+    /// Display wrap alignment (`MW_WRAP_ALIGN_CENTER` or `MW_WRAP_ALIGN_LEFT`).
+    pub wrap_align: u32,
 }
 
 /// Inspection filtering and pagination options.
@@ -606,7 +612,7 @@ fn parse_c_string(pointer: *const c_char, what: &str) -> Result<String, mw_statu
 fn parse_request_options(
     opts: *const mw_request_options_t,
     engine_limits: &Limits,
-) -> Result<RequestOptions, mw_status> {
+) -> Result<ParsedRequestOptions, mw_status> {
     if opts.is_null() {
         return Err(invalid_argument(
             "mw_request_options_t pointer must not be null; call mw_request_options_init",
@@ -677,26 +683,71 @@ fn parse_request_options(
         None
     };
     let wrap_offset = std::mem::offset_of!(mw_request_options_t, wrap_width);
-    let wrap = if ends_within(struct_size, wrap_offset, std::mem::size_of::<f64>()) {
-        let width = unsafe { ptr::read_unaligned(base.add(wrap_offset) as *const f64) };
-        if width == 0.0 {
-            None
-        } else {
-            Some(WrapOptions::from_em(width).ok_or_else(|| {
-                invalid_argument("request wrap_width must be finite, positive and representable in em hundredths")
-            })?)
-        }
+    let align_offset = std::mem::offset_of!(mw_request_options_t, wrap_align);
+    let width = if ends_within(struct_size, wrap_offset, std::mem::size_of::<f64>()) {
+        unsafe { ptr::read_unaligned(base.add(wrap_offset) as *const f64) }
     } else {
-        None
+        0.0
     };
-    Ok(RequestOptions {
-        format,
-        display: flags & MW_REQUEST_DISPLAY != 0,
-        preamble,
-        limits,
-        inspect: None,
+    let align_raw = if ends_within(struct_size, align_offset, std::mem::size_of::<u32>()) {
+        read_u32(base, align_offset)
+    } else {
+        MW_WRAP_ALIGN_CENTER
+    };
+    let align = match align_raw {
+        MW_WRAP_ALIGN_CENTER => WrapAlign::Center,
+        MW_WRAP_ALIGN_LEFT => WrapAlign::Left,
+        other => {
+            return Err(invalid_argument(format!(
+                "unsupported request wrap_align {other}, expected {MW_WRAP_ALIGN_CENTER} or {MW_WRAP_ALIGN_LEFT}"
+            )));
+        }
+    };
+    let wrap = if width == 0.0 {
+        if align_raw == MW_WRAP_ALIGN_LEFT {
+            return Err(invalid_argument(
+                "request wrap_align requires a non-zero wrap_width",
+            ));
+        }
+        None
+    } else {
+        Some(WrapOptions::from_em_with_align(width, align).ok_or_else(|| {
+            invalid_argument("request wrap_width must be finite, positive and representable in em hundredths")
+        })?)
+    };
+    Ok(ParsedRequestOptions {
+        request: RequestOptions {
+            format,
+            display: flags & MW_REQUEST_DISPLAY != 0,
+            preamble,
+            limits,
+            inspect: None,
+        },
         wrap,
     })
+}
+
+struct ParsedRequestOptions {
+    request: RequestOptions,
+    wrap: Option<WrapOptions>,
+}
+
+impl ParsedRequestOptions {
+    fn into_layout(self) -> LayoutRequestOptions {
+        LayoutRequestOptions {
+            request: self.request,
+            wrap: self.wrap,
+        }
+    }
+
+    fn reject_wrap(self, operation: &str) -> Result<RequestOptions, mw_status> {
+        if self.wrap.is_some() {
+            return Err(invalid_argument(format!(
+                "{operation} does not lay out math and rejects wrap_width and wrap_align"
+            )));
+        }
+        Ok(self.request)
+    }
 }
 
 fn parse_inspection_filter(
@@ -1215,6 +1266,7 @@ pub unsafe extern "C" fn mw_request_options_init(out: *mut mw_request_options_t)
                     flags: 0,
                     limits: full_limits(&Limits::default()),
                     wrap_width: 0.0,
+                    wrap_align: MW_WRAP_ALIGN_CENTER,
                 };
             }
         }
@@ -2055,10 +2107,11 @@ fn run_request_json<F>(
     out_json: *mut *mut u8,
     out_len: *mut usize,
     operation: &str,
+    wraps_layout: bool,
     action: F,
 ) -> mw_status
 where
-    F: FnOnce(&Engine, &[u8], &RequestOptions) -> Result<serde_json::Value, MathwrightError>,
+    F: FnOnce(&Engine, &[u8], &LayoutRequestOptions) -> Result<serde_json::Value, MathwrightError>,
 {
     clear_last_error();
     clear_byte_outputs(out_json, out_len);
@@ -2071,14 +2124,30 @@ where
         Ok(guard) => guard,
         Err(_) => return lock_poisoned(),
     };
-    let request = match parse_request_options(opts, guard.limits()) {
-        Ok(request) => request,
+    let parsed = match parse_request_options(opts, guard.limits()) {
+        Ok(parsed) => parsed,
         Err(status) => return status,
     };
-    let limit = effective_limits(&guard, &request).max_output_bytes;
-    match action(&guard, bytes, &request) {
+    if !wraps_layout {
+        let request = match parsed.reject_wrap(operation) {
+            Ok(request) => request,
+            Err(status) => return status,
+        };
+        let limit = effective_limits(&guard, &request).max_output_bytes;
+        let options = LayoutRequestOptions {
+            request,
+            wrap: None,
+        };
+        return match action(&guard, bytes, &options) {
+            Ok(value) => write_json(&value, out_json, out_len, limit),
+            Err(error) => fail_with_format(&error, Some(options.request.format.as_str())),
+        };
+    }
+    let options = parsed.into_layout();
+    let limit = effective_limits(&guard, &options.request).max_output_bytes;
+    match action(&guard, bytes, &options) {
         Ok(value) => write_json(&value, out_json, out_len, limit),
-        Err(error) => fail_with_format(&error, Some(request.format.as_str())),
+        Err(error) => fail_with_format(&error, Some(options.request.format.as_str())),
     }
 }
 
@@ -2101,8 +2170,9 @@ pub unsafe extern "C" fn mw_engine_parse_json(
             out_json,
             out_len,
             "mw_engine_parse_json",
-            |guard, bytes, request| {
-                let parsed = guard.parse_request(bytes, request)?;
+            false,
+            |guard, bytes, options| {
+                let parsed = guard.parse_request(bytes, &options.request)?;
                 serde_json::to_value(parsed).map_err(|error| {
                     MathwrightError::internal(format!("json serialization failed: {error}"))
                 })
@@ -2130,8 +2200,9 @@ pub unsafe extern "C" fn mw_engine_inspect_json(
             out_json,
             out_len,
             "mw_engine_inspect_json",
-            |guard, bytes, request| {
-                let inspection = guard.inspect_request(bytes, request)?;
+            true,
+            |guard, bytes, options| {
+                let inspection = guard.inspect_request(bytes, options)?;
                 serde_json::to_value(inspection).map_err(|error| {
                     MathwrightError::internal(format!("json serialization failed: {error}"))
                 })
@@ -2164,10 +2235,11 @@ pub unsafe extern "C" fn mw_engine_inspect_json_filtered(
             out_json,
             out_len,
             "mw_engine_inspect_json_filtered",
-            |guard, bytes, request| {
-                let mut request = request.clone();
-                request.inspect = Some(filter.clone());
-                guard.inspect_request_json(bytes, &request)
+            true,
+            |guard, bytes, options| {
+                let mut options = options.clone();
+                options.request.inspect = Some(filter.clone());
+                guard.inspect_request_json(bytes, &options)
             },
         )
     })
@@ -2192,8 +2264,9 @@ pub unsafe extern "C" fn mw_engine_measure_json(
             out_json,
             out_len,
             "mw_engine_measure_json",
-            |guard, bytes, request| {
-                let measurements = guard.measure_request(bytes, request)?;
+            true,
+            |guard, bytes, options| {
+                let measurements = guard.measure_request(bytes, options)?;
                 serde_json::to_value(measurements).map_err(|error| {
                     MathwrightError::internal(format!("json serialization failed: {error}"))
                 })
@@ -2221,8 +2294,9 @@ pub unsafe extern "C" fn mw_engine_validate_json(
             out_json,
             out_len,
             "mw_engine_validate_json",
-            |guard, bytes, request| {
-                let report = guard.validate_request(bytes, request);
+            false,
+            |guard, bytes, options| {
+                let report = guard.validate_request(bytes, &options.request);
                 serde_json::to_value(report).map_err(|error| {
                     MathwrightError::internal(format!("json serialization failed: {error}"))
                 })
@@ -2259,12 +2333,12 @@ pub unsafe extern "C" fn mw_engine_layout_input(
             Ok(guard) => guard,
             Err(_) => return lock_poisoned(),
         };
-        let request = match parse_request_options(opts, guard.limits()) {
-            Ok(request) => request,
+        let options = match parse_request_options(opts, guard.limits()) {
+            Ok(parsed) => parsed.into_layout(),
             Err(status) => return status,
         };
-        let limits = effective_limits(&guard, &request);
-        match guard.layout_request(bytes, &request) {
+        let limits = effective_limits(&guard, &options.request);
+        match guard.layout_request(bytes, &options) {
             Ok(output) => {
                 let scene = Box::into_raw(Box::new(mw_scene {
                     scene: output.scene,
@@ -2277,7 +2351,7 @@ pub unsafe extern "C" fn mw_engine_layout_input(
                 }
                 mw_status::MW_OK
             }
-            Err(error) => fail_with_format(&error, Some(request.format.as_str())),
+            Err(error) => fail_with_format(&error, Some(options.request.format.as_str())),
         }
     })
 }
@@ -2314,7 +2388,9 @@ pub unsafe extern "C" fn mw_engine_render_mathml(
             Ok(guard) => guard,
             Err(_) => return lock_poisoned(),
         };
-        let request = match parse_request_options(opts, guard.limits()) {
+        let request = match parse_request_options(opts, guard.limits())
+            .and_then(|parsed| parsed.reject_wrap("mw_engine_render_mathml"))
+        {
             Ok(request) => request,
             Err(status) => return status,
         };
@@ -2388,17 +2464,18 @@ pub unsafe extern "C" fn mw_engine_export_text_json(
             out_json,
             out_len,
             "mw_engine_export_text_json",
-            |guard, bytes, request| {
-                let parsed = guard.parse_request(bytes, request)?;
-                let options = TextExportOptions {
-                    display: request.display,
+            false,
+            |guard, bytes, options| {
+                let parsed = guard.parse_request(bytes, &options.request)?;
+                let export_options = TextExportOptions {
+                    display: options.request.display,
                 };
                 let export = match target {
-                    TextExportFormat::Tex => to_tex_document(&parsed.document, &options),
+                    TextExportFormat::Tex => to_tex_document(&parsed.document, &export_options),
                     TextExportFormat::UnicodeMath => {
-                        to_unicode_math_document(&parsed.document, &options)
+                        to_unicode_math_document(&parsed.document, &export_options)
                     }
-                    TextExportFormat::Omml => to_omml_document(&parsed.document, &options),
+                    TextExportFormat::Omml => to_omml_document(&parsed.document, &export_options),
                 };
                 Ok(serde_json::json!({
                     "text": export.text,
@@ -2433,8 +2510,9 @@ pub unsafe extern "C" fn mw_engine_speech_json(
             out_json,
             out_len,
             "mw_engine_speech_json",
-            |guard, bytes, request| {
-                let parsed = guard.parse_request(bytes, request)?;
+            false,
+            |guard, bytes, options| {
+                let parsed = guard.parse_request(bytes, &options.request)?;
                 let document = mathwright_speech::to_speech_document(&parsed.document);
                 document
                     .validate()
@@ -2472,8 +2550,9 @@ pub unsafe extern "C" fn mw_engine_source_regions_json(
             out_json,
             out_len,
             "mw_engine_source_regions_json",
-            |guard, bytes, request| {
-                let output = guard.layout_request(bytes, request)?;
+            true,
+            |guard, bytes, options| {
+                let output = guard.layout_request(bytes, options)?;
                 let regions = source_regions(&output, guard.fonts())?;
                 Ok(serde_json::json!({
                     "width": regions.width,

@@ -53,6 +53,7 @@ Auto-definition registers `<mathwright-formula>` when `customElements` exists, a
 | `display` | `display` | Boolean document style mode, off by default. |
 | `fit` | `fit` | Display overflow mode: `scroll` by default, or `scale` to shrink to the container width. |
 | `wrap-width` | `wrapWidth` | Optional display row wrapping width in `em`; requires `display`. Breaks only the root row at top-level relations, binary operators and explicit spaces. |
+| `wrap-align` | `wrapAlign` | Alignment of wrapped lines: `center` by default, or `left`. Requires `wrap-width`. |
 | `color` | `color` | Optional CSS color. Without it the SVG inherits `currentColor`. |
 | `font-url` | `fontUrl` | Optional URL for a math font. Without it the bundled Latin Modern Math is used. |
 | `text-font-url` | `textFontUrl` | Optional whitespace-separated ordered list of text font URLs for `\text{}` and text commands. The first URL is primary and the rest are fallbacks. |
@@ -248,6 +249,7 @@ Display formulas scroll horizontally by default so a wide formula stays readable
 Display formulas are centered by default with automatic block margins, so host `text-align` no longer changes their alignment.
 Set `fit="scale"` to shrink a display formula down to the container width instead.
 Set `wrap-width="16"` together with `display` to opt into deterministic line breaking: only the root display row wraps, at top-level relations, binary operators and explicit spaces, while nested fractions, radicals, scripts, delimiters, matrices and text stay atomic. Setting `wrap-width` without `display` is rejected.
+Wrapped lines are centered inside the widest line by default; `wrap-align="left"` aligns them to the left edge, and setting `wrap-align` without `wrap-width` is rejected.
 If one line is still wider than the column after wrapping, the normal scroll or scale policy handles the remainder.
 The live display overflow demo at `/mathwright/demos/overflow/` compares scroll, scale and line breaking inside a resizable column.
 Inline formulas remain width-fitted to keep their baseline aligned with surrounding prose.
@@ -289,6 +291,7 @@ Text fonts are passed as an ordered `textFonts` array of `{ url, bytes }` object
 | `display` | Boolean display-style mode, off by default |
 | `fit` | Display overflow mode: `scroll` by default, or `scale` to shrink to the container width |
 | `wrapWidth` | Optional display row wrapping width in `em`; requires `display` and wraps only the root row |
+| `wrapAlign` | Optional wrapped line alignment: `center` by default, or `left`; requires `wrapWidth` |
 | `color` | Opaque CSS color, or `currentColor` when omitted |
 | `ariaLabel` | Optional accessible name for SVG and SSR HTML |
 | `selectable` | Optional selectable text layer in SSR HTML, carrying canonical TeX by default |

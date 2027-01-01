@@ -67,23 +67,20 @@ for warning in &output.warnings {
 }
 ```
 
-Для формата, преамбулы и лимитов на запрос используйте общие опции запроса.
+Для формата, преамбулы и лимитов на запрос используйте `RequestOptions`, а операции с вёрсткой принимают `LayoutRequestOptions`, который добавляет `WrapOptions` с шириной и `WrapAlign`.
 
 ```rust
-use mathwright::{InputFormat, RequestOptions, WrapOptions};
+use mathwright::{InputFormat, LayoutRequestOptions, WrapAlign, WrapOptions};
 
-let request = RequestOptions {
-    format: InputFormat::Tex,
-    display: true,
-    preamble: Some("\\newcommand{\\R}{\\mathbb{R}}".to_string()),
-    limits: None,
-    inspect: None,
-    wrap: Some(WrapOptions::from_em(16.0).unwrap()),
-};
+let request = LayoutRequestOptions::new()
+    .with_format(InputFormat::Tex)
+    .with_display(true)
+    .with_preamble("\\newcommand{\\R}{\\mathbb{R}}")
+    .with_wrap(WrapOptions::from_em(16.0).unwrap().with_align(WrapAlign::Left));
 let output = engine.layout_request(r"\R".as_bytes(), &request)?;
 ```
 
-Ключ кэша включает байты входа, формат, флаг display, ширину переноса, fingerprint преамбулы, эффективные лимиты, версию вёрстки и fingerprint шрифтов.
+`RequestOptions` покрывает parse, validate, export и speech, а `LayoutRequestOptions` добавляет `WrapOptions` для layout, inspect, measure и частичной вёрстки. Ключ кэша включает байты входа, формат, флаг display, ширину и выравнивание переноса, fingerprint преамбулы, эффективные лимиты, версию вёрстки и fingerprint шрифтов.
 Масштаб и цвет применяются во время рендеринга и не входят в ключ вёрстки.
 Request-scoped преамбулы не меняют состояние движка и не очищают общий кэш.
 

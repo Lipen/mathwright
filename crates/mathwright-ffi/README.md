@@ -132,7 +132,7 @@ LD_LIBRARY_PATH=target/release ./example fonts/latinmodern-math.otf > formula.sv
 ```
 
 All option structs start with `struct_size` and are initialized by `mw_engine_options_init`, `mw_limits_init`, `mw_request_options_init`, `mw_inspection_filter_init`, `mw_render_options_init` and `mw_draw_options_init`.
-Request options carry the explicit format, optional display `wrap_width` in em, request-scoped preamble and optional limits override.
+Request options carry the explicit format, request-scoped preamble and optional limits override. `wrap_width` and `wrap_align` (`MW_WRAP_ALIGN_CENTER` by default or `MW_WRAP_ALIGN_LEFT`) apply only to layout-producing operations, while parse, validate, render MathML, export and speech reject wrap settings.
 
 ## Surface
 

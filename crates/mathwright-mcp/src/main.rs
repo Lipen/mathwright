@@ -15,9 +15,9 @@ use mathwright_agent::{
     capabilities_for_host, error_diagnostics, render_artifacts,
 };
 use mathwright_core::{
-    Diagnostic, DiagnosticStage, Engine, InputFormat, InspectionFilter, Limits, LimitsProfile,
-    MathwrightError, RequestOptions, VerifyReport, WrapOptions, filter_inspection,
-    scale_measurements,
+    Diagnostic, DiagnosticStage, Engine, InputFormat, InspectionFilter, LayoutRequestOptions,
+    Limits, LimitsProfile, MathwrightError, RequestOptions, VerifyReport, WrapAlign, WrapOptions,
+    filter_inspection, scale_measurements,
 };
 use mathwright_scene::{Color, SceneFormat, serialize};
 use serde_json::{Map, Value, json};
@@ -294,6 +294,14 @@ fn tool_definitions() -> Value {
                             "description": "Opt-in root display row wrapping width in em; requires display"
                         }),
                     );
+                    properties.insert(
+                        "wrapAlign".to_string(),
+                        json!({
+                            "type": "string",
+                            "enum": ["left", "center"],
+                            "description": "Alignment of wrapped display lines; requires wrapWidth"
+                        }),
+                    );
                 }
             }
         }
@@ -512,7 +520,6 @@ fn request_options(
     preamble: Option<&PreambleSource>,
     limits: Option<Limits>,
     inspect: Option<InspectionFilter>,
-    wrap: Option<WrapOptions>,
 ) -> RequestOptions {
     RequestOptions {
         format,
@@ -520,19 +527,39 @@ fn request_options(
         preamble: preamble.map(|preamble| preamble.text.clone()),
         limits,
         inspect,
+    }
+}
+
+fn layout_request_options(
+    format: InputFormat,
+    display: bool,
+    preamble: Option<&PreambleSource>,
+    limits: Option<Limits>,
+    inspect: Option<InspectionFilter>,
+    wrap: Option<WrapOptions>,
+) -> LayoutRequestOptions {
+    LayoutRequestOptions {
+        request: request_options(format, display, preamble, limits, inspect),
         wrap,
     }
 }
 
-fn parse_wrap_width(args: &Map<String, Value>) -> Result<Option<WrapOptions>, String> {
-    let Some(width) = optional_f64(args, "wrapWidth")? else {
-        return Ok(None);
+fn parse_wrap_options(args: &Map<String, Value>) -> Result<Option<WrapOptions>, String> {
+    let align = match optional_str(args, "wrapAlign")? {
+        Some(text) => Some(
+            WrapAlign::parse(text).ok_or_else(|| "wrapAlign must be left or center".to_string())?,
+        ),
+        None => None,
     };
-    WrapOptions::from_em(width)
-        .ok_or_else(|| {
-            "wrapWidth must be finite, positive and representable in em hundredths".to_string()
-        })
-        .map(Some)
+    match (optional_f64(args, "wrapWidth")?, align) {
+        (Some(width), align) => WrapOptions::from_em_with_align(width, align.unwrap_or_default())
+            .map(Some)
+            .ok_or_else(|| {
+                "wrapWidth must be finite, positive and representable in em hundredths".to_string()
+            }),
+        (None, Some(_)) => Err("wrapAlign requires wrapWidth".to_string()),
+        (None, None) => Ok(None),
+    }
 }
 
 fn tex_error(code: &str, stage: DiagnosticStage, message: impl Into<String>) -> Diagnostic {
@@ -544,7 +571,7 @@ fn tex_error(code: &str, stage: DiagnosticStage, message: impl Into<String>) -> 
 fn verify_request(
     engine: &Engine,
     input: &[u8],
-    request: &RequestOptions,
+    request: &LayoutRequestOptions,
     expect_error: bool,
     format_label: &str,
 ) -> VerifyReport {
@@ -811,7 +838,6 @@ fn tool_parse(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value>
         preamble.as_ref(),
         context.request_limits.clone(),
         None,
-        None,
     );
     match context.engine.parse_request(&bytes, &request) {
         Ok(parsed) => {
@@ -853,7 +879,6 @@ fn tool_validate(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Val
         display,
         preamble.as_ref(),
         context.request_limits.clone(),
-        None,
         None,
     );
     let mut report = context.engine.validate_request(&bytes, &request);
@@ -922,7 +947,7 @@ fn tool_inspect(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Valu
         Ok(preamble) => preamble,
         Err(error) => return host_error_envelope(error),
     };
-    let wrap = match parse_wrap_width(args) {
+    let wrap = match parse_wrap_options(args) {
         Ok(wrap) => wrap,
         Err(message) => return invalid_envelope(message),
     };
@@ -930,7 +955,7 @@ fn tool_inspect(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Valu
         Ok(filter) => filter,
         Err(message) => return invalid_envelope(message),
     };
-    let request = request_options(
+    let request = layout_request_options(
         format,
         display,
         preamble.as_ref(),
@@ -972,11 +997,11 @@ fn tool_measure(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Valu
         Ok(preamble) => preamble,
         Err(error) => return host_error_envelope(error),
     };
-    let wrap = match parse_wrap_width(args) {
+    let wrap = match parse_wrap_options(args) {
         Ok(wrap) => wrap,
         Err(message) => return invalid_envelope(message),
     };
-    let request = request_options(
+    let request = layout_request_options(
         format,
         display,
         preamble.as_ref(),
@@ -1022,7 +1047,7 @@ fn render_options(
     let display = optional_bool(args, "display", false)?;
     let px_per_em = optional_f64(args, "size")?.unwrap_or(24.0);
     let color = parse_color(args)?;
-    let wrap = parse_wrap_width(args)?;
+    let wrap = parse_wrap_options(args)?;
     let mut kinds = Vec::new();
     if let Some(artifact) = optional_str(args, "artifact")? {
         kinds.push(artifact.parse::<ArtifactKind>()?);
@@ -1202,11 +1227,11 @@ fn tool_verify(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value
         Ok(preamble) => preamble,
         Err(error) => return host_error_envelope(error),
     };
-    let wrap = match parse_wrap_width(args) {
+    let wrap = match parse_wrap_options(args) {
         Ok(wrap) => wrap,
         Err(message) => return invalid_envelope(message),
     };
-    let request = request_options(
+    let request = layout_request_options(
         format,
         display,
         preamble.as_ref(),
@@ -1339,7 +1364,7 @@ fn verify_corpus(
         } else {
             (true, raw.as_str())
         };
-        let request = request_options(
+        let request = layout_request_options(
             InputFormat::Tex,
             display,
             preamble,
@@ -1401,7 +1426,7 @@ fn verify_corpus(
         } else {
             (true, raw.as_str())
         };
-        let request = request_options(
+        let request = layout_request_options(
             InputFormat::Tex,
             display,
             preamble,

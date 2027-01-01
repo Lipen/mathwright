@@ -164,7 +164,7 @@ It does not synthesize audio or choose a voice; the host passes the text to `Tex
 
 `MathwrightEngine` and `MathwrightScene` implement `AutoCloseable`, and repeated `close()` calls are safe.
 Closed engines and scenes reject further use with `IllegalStateException`.
-`setPreamble(String)` compiles and atomically replaces the engine-scoped TeX preamble, while request options carry request-scoped preambles and an optional display `wrapWidth`. An empty string clears it and embedded NUL bytes fail with `ErrorCode.INVALID_ARGUMENT`.
+`setPreamble(String)` compiles and atomically replaces the engine-scoped TeX preamble, while request options carry request-scoped preambles and optional display `wrapWidth`/`wrapAlign` for layout-producing calls only. An empty string clears it and embedded NUL bytes fail with `ErrorCode.INVALID_ARGUMENT`.
 A Scene holds its own native fonts, so it keeps rendering after the engine is closed. `layout` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `warningsJson`, `renderSvg`, `renderRgba` and `toCommands`. `renderSvg`, `renderRgba`, `renderBitmap` and `sceneToCommands` are convenience methods over a TeX layout. `parse`, `validate`, `inspect` and `measure` accept `RequestOptions`, `inspect` has an `InspectOptions` overload for filtering, all default to `InputFormat.TEX`, and `InputFormat.AUTO` selects auto-detection.
 `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` and `fonts()` manage text fallback and the `fonts/1` report.
 The public types also include `EngineOptions`, `Limits`, `LimitsProfile`, `RequestOptions`, `InspectOptions`, `SceneMetrics`, `SceneFormat`, `MathwrightException`, `MathwrightLoadException`, `FontLoader` and `BitmapHelper`.

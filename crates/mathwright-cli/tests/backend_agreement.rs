@@ -5,9 +5,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use mathwright::{
-    Color, Engine, FontData, LayoutOptions, PdfOptions, RasterBackend, RasterOptions,
-    RenderOptions, RequestOptions, SvgBackend, SvgOptions, WrapOptions, render_pdf, render_scene,
-    scene_to_commands,
+    Color, Engine, FontData, LayoutOptions, LayoutRequestOptions, PdfOptions, RasterBackend,
+    RasterOptions, RenderOptions, SvgBackend, SvgOptions, WrapAlign, WrapOptions, render_pdf,
+    render_scene, scene_to_commands,
 };
 use mathwright_render::{
     ColorMode, DrawOptions, DrawPaint, DrawUnits, scene_to_commands_with_options,
@@ -144,9 +144,11 @@ fn one_scene_drives_svg_pdf_rgba_and_canvas_with_consistent_geometry() {
 fn wrapped_scene_drives_all_backends_with_multiline_geometry() {
     let engine = engine_with_lm();
     let formula = r"\sum_{k=1}^{n}\frac{\alpha_k \beta_k}{\gamma_k + \delta_k} = \frac{\sum_{k=1}^{n}\alpha_k \beta_k}{1 + \sum_{k=1}^{n}\gamma_k \delta_k} + \frac{\sum_{j=1}^{m}\lambda_j \mu_j}{\sum_{j=1}^{m}\rho_j \sigma_j}";
-    let request = RequestOptions::new()
-        .with_display(true)
-        .with_wrap(WrapOptions::from_em(16.0).unwrap());
+    let request = LayoutRequestOptions::new().with_display(true).with_wrap(
+        WrapOptions::from_em(16.0)
+            .unwrap()
+            .with_align(WrapAlign::Left),
+    );
     let output = engine.layout_request(formula.as_bytes(), &request).unwrap();
     assert!(
         output.scene.groups.len() > 1,

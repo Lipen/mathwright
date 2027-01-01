@@ -172,7 +172,7 @@ The `CGImage` keeps straight alpha for straight images and premultiplied alpha f
 
 ## Fonts, layout and render helpers
 
-`registerFont(name:data:)` and `registerFont(name:url:)` copy OpenType math font bytes into the native engine, so the caller may free the source `Data` or file buffer after registration. `setDefaultMathFont(_:)` selects the math font by the returned `UInt32` id. `setPreamble(_:)` compiles and atomically replaces the engine-scoped TeX preamble, while an empty string clears it and embedded NUL bytes throw `MathwrightError` with `.invalidArgument`. `RequestOptions` carries a request-scoped preamble, a complete request-scoped limits override and an opt-in display `wrapWidth`.
+`registerFont(name:data:)` and `registerFont(name:url:)` copy OpenType math font bytes into the native engine, so the caller may free the source `Data` or file buffer after registration. `setDefaultMathFont(_:)` selects the math font by the returned `UInt32` id. `setPreamble(_:)` compiles and atomically replaces the engine-scoped TeX preamble, while an empty string clears it and embedded NUL bytes throw `MathwrightError` with `.invalidArgument`. `RequestOptions` carries a request-scoped preamble, a complete request-scoped limits override and opt-in display `wrapWidth`/`wrapAlign` for layout-producing calls only.
 `registerTextFont`, `setDefaultTextFont`, `addTextFontFallback`, `setTextFontFallbacks` and `clearTextFontFallbacks` manage the text fallback chain, and `fonts()` returns the `fonts/1` report.
 Mathwright never falls back to a system font for math glyphs.
 A missing math glyph fails with `ErrorCode.missingGlyph`, while an uncovered `\text{}` cluster produces a `text_missing_glyph` warning and `.notdef`.

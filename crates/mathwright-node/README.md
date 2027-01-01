@@ -48,7 +48,7 @@ console.log(svg, warnings);
 
 Convenience methods default to `tex`.
 Pass `format` to use `typst-math`, `mathml`, `unicodemath`, `asciimath`, `omml`, `ast-json` or `auto`.
-Request options support `display`, `wrapWidth`, `preamble`, partial request-scoped `limits`, `inspect` filters and render settings such as `colorMode`, `background`, `units`, `paint` and `viewport`.
+`RequestOptions` covers `format`, `display`, `preamble`, partial request-scoped `limits` and `inspect` filters, while `LayoutOptions` adds `wrapWidth`, `wrapAlign` and render or draw settings such as `colorMode`, `background`, `units`, `paint` and `viewport`. Non-layout operations reject wrap settings.
 Request overrides do not mutate engine state.
 The module also exports `version()`, `abiVersion()` and `parseMathwrightError(error)`.
 

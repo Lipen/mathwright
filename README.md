@@ -272,7 +272,7 @@ await formula.finishStreaming();
 | Text export | Copy as TeX, diffs, Office equations and agent workflows | Deterministic TeX, UnicodeMath or OMML export with explicit loss entries |
 
 Mathwright lays out one formula at a time.
-Opt-in `wrap-width` with `display` breaks a root display row at top-level relations, binary operators and explicit spaces, and every host exposes the same width as `wrapWidth`, `wrap_width` or `WrapOptions`.
+Opt-in `wrap-width` with `display` breaks a root display row at top-level relations, binary operators and explicit spaces; `wrap-align` selects centered or left-aligned lines, and every host exposes the same options as `wrapWidth`/`wrapAlign`, `wrap_width`/`wrap_align` or `WrapOptions`.
 Paragraph composition, equation numbering and document classes stay in the host.
 See [rendering targets](https://lipen.github.io/mathwright/docs/explanation/rendering-targets/), the [PDF guide](https://lipen.github.io/mathwright/docs/how-to/export-pdf/) and [errors and limits](https://lipen.github.io/mathwright/docs/reference/errors-and-limits/).
 

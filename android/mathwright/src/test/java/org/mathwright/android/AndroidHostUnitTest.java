@@ -439,6 +439,17 @@ public final class AndroidHostUnitTest {
                 assertTrue(wrapped.metrics().ascent() + wrapped.metrics().descent()
                         > plain.metrics().ascent() + plain.metrics().descent());
             }
+            try (MathwrightScene centered = engine.layout(
+                            wrapSource,
+                            RequestOptions.DEFAULT.withDisplay(true).withWrapWidth(8.0)
+                                    .withWrapAlign(WrapAlign.CENTER));
+                    MathwrightScene left = engine.layout(
+                            wrapSource,
+                            RequestOptions.DEFAULT.withDisplay(true).withWrapWidth(8.0)
+                                    .withWrapAlign(WrapAlign.LEFT))) {
+                assertFalse(java.util.Arrays.equals(
+                        centered.serialize(SceneFormat.JSON), left.serialize(SceneFormat.JSON)));
+            }
 
             String ast = "{\"input_schema\":\"ast-json/1\",\"display\":false,\"expression\":"
                     + "{\"id\":0,\"kind\":{\"type\":\"operator\",\"symbol\":\"x\","

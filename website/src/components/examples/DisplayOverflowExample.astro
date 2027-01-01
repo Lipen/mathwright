@@ -18,6 +18,9 @@ const copy = ru
       scroll: "Прокрутка",
       scale: "Масштаб",
       break: "Перенос",
+      alignLabel: "Выравнивание строк",
+      center: "По центру",
+      left: "По левому краю",
       width: "Ширина колонки",
       presetsLabel: "Готовые ширины",
       presets: [
@@ -27,7 +30,7 @@ const copy = ru
         { width: 680, label: "Широко" },
       ],
       codeLabel: "Разметка",
-      note: "По умолчанию display-формула сохраняет натуральную ширину и прокручивается по горизонтали. Укажите fit=\"scale\" для масштабирования или включите перенос по строкам. Inline-формулы остаются вписанными в строку.",
+      note: "По умолчанию display-формула сохраняет натуральную ширину и прокручивается по горизонтали. Укажите fit=\"scale\" для масштабирования, включите перенос по строкам и выберите выравнивание. Inline-формулы остаются вписанными в строку.",
       preview: "Предпросмотр",
       column: "Колонка",
       initialSummary: "Формула шире колонки. Прокрутите её по горизонтали или включите масштабирование.",
@@ -48,6 +51,9 @@ const copy = ru
       scroll: "Scroll",
       scale: "Scale",
       break: "Break",
+      alignLabel: "Line alignment",
+      center: "Center",
+      left: "Left",
       width: "Column width",
       presetsLabel: "Width presets",
       presets: [
@@ -57,7 +63,7 @@ const copy = ru
         { width: 680, label: "Wide" },
       ],
       codeLabel: "Markup",
-      note: "By default a display formula keeps its natural width and scrolls horizontally. Set fit=\"scale\" to shrink it or enable line breaking. Inline formulas remain fitted to the line.",
+      note: "By default a display formula keeps its natural width and scrolls horizontally. Set fit=\"scale\" to shrink it, or enable line breaking and choose line alignment. Inline formulas remain fitted to the line.",
       preview: "Preview",
       column: "Column",
       initialSummary: "The formula is wider than the column. Scroll it horizontally or switch to scaling.",
@@ -95,6 +101,14 @@ const copy = ru
           </button>
           <button type="button" class="ex-chip" data-overflow-fit="break" aria-pressed="false">
             {copy.break}
+          </button>
+        </div>
+        <div class="ex-overflow-modes" id="overflow-align-controls" role="group" aria-label={copy.alignLabel} hidden>
+          <button type="button" class="ex-chip" data-overflow-align="center" aria-pressed="true">
+            {copy.center}
+          </button>
+          <button type="button" class="ex-chip" data-overflow-align="left" aria-pressed="false">
+            {copy.left}
           </button>
         </div>
         <div class="ex-slider">
@@ -182,10 +196,13 @@ const copy = ru
   const scaleOutput = document.querySelector<HTMLElement>("#overflow-scale");
   const fitButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-overflow-fit]"));
   const widthButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-overflow-width]"));
+  const alignControls = document.querySelector<HTMLElement>("#overflow-align-controls");
+  const alignButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-overflow-align]"));
   const ru = document.documentElement.lang === "ru";
   const minWidth = Number(widthInput?.min ?? 220);
   const maxWidth = Number(widthInput?.max ?? 680);
   let fit: "scroll" | "scale" | "break" = "scroll";
+  let wrapAlign: "center" | "left" = "center";
   let targetWidth = Number(widthInput?.value ?? 360);
   let frameRequest = 0;
   let naturalWidthPx = 0;
@@ -196,7 +213,7 @@ const copy = ru
     if (fit === "scale") {
       snippet.textContent = '<mathwright-formula display fit="scale">';
     } else if (fit === "break") {
-      snippet.textContent = `<mathwright-formula display wrap-width="${currentWrapWidth || "…"}">`;
+      snippet.textContent = `<mathwright-formula display wrap-width="${currentWrapWidth || "…"}" wrap-align="${wrapAlign}">`;
     } else {
       snippet.textContent = "<mathwright-formula display>";
     }
@@ -218,6 +235,12 @@ const copy = ru
       if (formula.getAttribute("wrap-width") !== desiredText) {
         currentWrapWidth = desiredText;
         formula.setAttribute("wrap-width", desiredText);
+        setSnippet();
+        scheduleUpdate();
+        return;
+      }
+      if (formula.getAttribute("wrap-align") !== wrapAlign) {
+        formula.setAttribute("wrap-align", wrapAlign);
         setSnippet();
         scheduleUpdate();
         return;
@@ -295,6 +318,16 @@ const copy = ru
     frameRequest = requestAnimationFrame(update);
   }
 
+  function setWrapAlign(next: "center" | "left"): void {
+    wrapAlign = next;
+    if (formula && fit === "break") formula.setAttribute("wrap-align", wrapAlign);
+    for (const button of alignButtons) {
+      button.setAttribute("aria-pressed", String(button.dataset.overflowAlign === wrapAlign));
+    }
+    setSnippet();
+    scheduleUpdate();
+  }
+
   function setFit(next: "scroll" | "scale" | "break"): void {
     fit = next;
     if (formula) {
@@ -307,9 +340,11 @@ const copy = ru
       } else {
         formula.removeAttribute("fit");
         formula.removeAttribute("wrap-width");
+        formula.removeAttribute("wrap-align");
         currentWrapWidth = "";
       }
     }
+    if (alignControls) alignControls.hidden = fit !== "break";
     for (const button of fitButtons) {
       button.setAttribute("aria-pressed", String(button.dataset.overflowFit === fit));
     }
@@ -336,6 +371,11 @@ const copy = ru
   for (const button of widthButtons) {
     button.addEventListener("click", () => {
       setWidth(Number(button.dataset.overflowWidth ?? 360));
+    });
+  }
+  for (const button of alignButtons) {
+    button.addEventListener("click", () => {
+      setWrapAlign(button.dataset.overflowAlign === "left" ? "left" : "center");
     });
   }
   widthInput?.addEventListener("input", () => setWidth(Number(widthInput.value)));

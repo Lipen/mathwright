@@ -216,10 +216,17 @@ enum NativeSupport {
                 message: "wrapWidth must be finite and positive"
             )
         }
+        if options.wrapAlign != nil, options.wrapWidth == nil {
+            throw MathwrightError(
+                status: .invalidArgument,
+                message: "wrapAlign requires wrapWidth"
+            )
+        }
         var raw = mw_request_options_t()
         mw_request_options_init(&raw)
         raw.flags = options.display ? UInt32(MW_REQUEST_DISPLAY) : 0
         raw.wrap_width = options.wrapWidth ?? 0
+        raw.wrap_align = options.wrapAlign?.rawValue ?? UInt32(MW_WRAP_ALIGN_CENTER)
         if let limits = options.limits {
             raw.flags = raw.flags | UInt32(MW_REQUEST_LIMITS)
             limits.write(to: &raw.limits)

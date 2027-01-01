@@ -49,6 +49,14 @@ public struct LayoutOptions: Equatable, Sendable {
     public static let displayStyle = LayoutOptions(display: true)
 }
 
+/// Horizontal alignment of wrapped display lines.
+public enum WrapAlign: UInt32, Equatable, Sendable {
+    /// Center every visual line inside the widest line.
+    case center = 0
+    /// Place every visual line at the left edge.
+    case left = 1
+}
+
 /// Request-scoped options shared by parse, validate, inspect, measure, layout and MathML calls.
 ///
 /// `format` defaults to canonical TeX. Set `format` to `"auto"` explicitly to request detection.
@@ -64,6 +72,8 @@ public struct RequestOptions: Equatable, Sendable {
     public var limits: Limits?
     /// Optional display root row wrapping width in `em`; requires `display`.
     public var wrapWidth: Double?
+    /// Optional alignment of wrapped display lines; requires `wrapWidth`.
+    public var wrapAlign: WrapAlign?
 
     /// Creates request options.
     public init(
@@ -71,13 +81,15 @@ public struct RequestOptions: Equatable, Sendable {
         display: Bool = false,
         preamble: String? = nil,
         limits: Limits? = nil,
-        wrapWidth: Double? = nil
+        wrapWidth: Double? = nil,
+        wrapAlign: WrapAlign? = nil
     ) {
         self.format = format
         self.display = display
         self.preamble = preamble
         self.limits = limits
         self.wrapWidth = wrapWidth
+        self.wrapAlign = wrapAlign
     }
 
     /// Creates request options from ``LayoutOptions``.
@@ -86,13 +98,15 @@ public struct RequestOptions: Equatable, Sendable {
         format: String = "tex",
         preamble: String? = nil,
         limits: Limits? = nil,
-        wrapWidth: Double? = nil
+        wrapWidth: Double? = nil,
+        wrapAlign: WrapAlign? = nil
     ) {
         self.format = format
         self.display = layout.display
         self.preamble = preamble
         self.limits = limits
         self.wrapWidth = wrapWidth
+        self.wrapAlign = wrapAlign
     }
 }
 

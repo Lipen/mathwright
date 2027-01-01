@@ -6,6 +6,7 @@ export interface FormulaSsrOptions {
   display?: boolean;
   fit?: "scroll" | "scale";
   wrapWidth?: number;
+  wrapAlign?: "left" | "center";
   ariaLabel?: string;
   selectable?: boolean;
 }
@@ -22,7 +23,13 @@ interface SsrModules {
   ssr: {
     renderFormulaSvg: (
       input: string,
-      options: { display?: boolean; fit?: "scroll" | "scale"; wrapWidth?: number; ariaLabel?: string },
+      options: {
+        display?: boolean;
+        fit?: "scroll" | "scale";
+        wrapWidth?: number;
+        wrapAlign?: "left" | "center";
+        ariaLabel?: string;
+      },
     ) => Promise<{ svg: string; mathml: string; tex: string; measurements?: { width?: number } }>;
   };
   shared: {
@@ -75,6 +82,7 @@ export async function renderFormulaSsr(
     display,
     fit,
     wrapWidth: options.wrapWidth,
+    wrapAlign: options.wrapAlign,
     ariaLabel: options.ariaLabel,
   });
   const key = shared.computeSsrKey({
@@ -83,6 +91,7 @@ export async function renderFormulaSsr(
     display,
     fit,
     wrapWidth: options.wrapWidth,
+    wrapAlign: options.wrapAlign,
     color: null,
     fontUrl: "",
     preamble: "",

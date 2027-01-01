@@ -332,6 +332,18 @@ final class MathwrightTests: XCTestCase {
             wrappedMetrics.ascent + wrappedMetrics.descent,
             plainMetrics.ascent + plainMetrics.descent
         )
+        let centeredWrap = try engine.layout(
+            wrapSource,
+            options: RequestOptions(display: true, wrapWidth: 8, wrapAlign: .center)
+        )
+        let leftWrap = try engine.layout(
+            wrapSource,
+            options: RequestOptions(display: true, wrapWidth: 8, wrapAlign: .left)
+        )
+        XCTAssertNotEqual(
+            try centeredWrap.serialize(format: .json),
+            try leftWrap.serialize(format: .json)
+        )
 
         let limited = RequestOptions(limits: tight)
         let report = try engine.validate("x+y+z", options: limited)

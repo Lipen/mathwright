@@ -14,9 +14,10 @@ use js_sys::{ArrayBuffer, Uint8Array};
 use js_sys::{Error, Reflect};
 use mathwright_core::{
     BlockRole, Diagnostic, DiagnosticStage, Engine, ErrorInfo, ErrorKind, InkBounds, InputFormat,
-    InspectionFilter, Limits, LimitsProfile, MathwrightError, RequestOptions, TextExportFormat,
-    TextExportLoss, TextExportOptions, WrapOptions, parse_input_format, source_regions,
-    to_math_ml_document_with_display, to_omml_document, to_tex_document, to_unicode_math_document,
+    InspectionFilter, LayoutRequestOptions, Limits, LimitsProfile, MathwrightError, RequestOptions,
+    TextExportFormat, TextExportLoss, TextExportOptions, WrapAlign, WrapOptions,
+    parse_input_format, source_regions, to_math_ml_document_with_display, to_omml_document,
+    to_tex_document, to_unicode_math_document,
 };
 #[cfg(feature = "pdf")]
 use mathwright_pdf::{PdfOptions, PdfTextMode};
@@ -266,6 +267,7 @@ struct ViewportInput {
 struct LayoutOpts {
     display: Option<bool>,
     wrap_width: Option<f64>,
+    wrap_align: Option<String>,
     format: Option<String>,
     color: Option<String>,
     preamble: Option<String>,
@@ -342,8 +344,23 @@ impl HostOptions {
             preamble: self.preamble.clone(),
             limits: self.limits.clone(),
             inspect: self.inspect.clone(),
+        }
+    }
+
+    fn layout_request(&self, format: InputFormat) -> LayoutRequestOptions {
+        LayoutRequestOptions {
+            request: self.request(format),
             wrap: self.wrap,
         }
+    }
+
+    fn reject_wrap(&self, operation: &str) -> Result<(), JsValue> {
+        if self.wrap.is_some() {
+            return Err(invalid_argument(&format!(
+                "{operation} does not lay out math and rejects wrapWidth or wrapAlign"
+            )));
+        }
+        Ok(())
     }
 }
 
@@ -523,13 +540,23 @@ fn parse_host_options(
         Some(limits) => Some(apply_limits(limits, engine_limits)?),
         None => None,
     };
-    let wrap = match opts.wrap_width {
-        Some(width) => Some(WrapOptions::from_em(width).ok_or_else(|| {
-            invalid_argument(
-                "wrapWidth must be finite, positive and representable in em hundredths",
-            )
-        })?),
+    let wrap_align = match opts.wrap_align.as_deref() {
+        Some(text) => Some(
+            WrapAlign::parse(text)
+                .ok_or_else(|| invalid_argument("wrapAlign must be left or center"))?,
+        ),
         None => None,
+    };
+    let wrap = match (opts.wrap_width, wrap_align) {
+        (Some(width), align) => Some(
+            WrapOptions::from_em_with_align(width, align.unwrap_or_default()).ok_or_else(|| {
+                invalid_argument(
+                    "wrapWidth must be finite, positive and representable in em hundredths",
+                )
+            })?,
+        ),
+        (None, Some(_)) => return Err(invalid_argument("wrapAlign requires wrapWidth")),
+        (None, None) => None,
     };
     let mut sections: Option<Vec<String>> = None;
     let mut depth: Option<usize> = None;
@@ -1026,6 +1053,7 @@ impl MathwrightEngine {
         opts: Option<JsValue>,
     ) -> Result<JsValue, JsValue> {
         let options = parse_host_options(opts, self.engine.limits())?;
+        options.reject_wrap("parse")?;
         let format = resolve_format(format, &options, InputFormat::Tex)?;
         let request = options.request(format);
         let parsed = self
@@ -1046,8 +1074,8 @@ impl MathwrightEngine {
     ) -> Result<JsValue, JsValue> {
         let options = parse_host_options(opts, self.engine.limits())?;
         let format = resolve_format(format, &options, InputFormat::Tex)?;
-        let request = options.request(format);
-        if request.inspect.is_some() {
+        let request = options.layout_request(format);
+        if request.request.inspect.is_some() {
             let value = self
                 .engine
                 .inspect_request_json(input.as_bytes(), &request)
@@ -1073,7 +1101,7 @@ impl MathwrightEngine {
     ) -> Result<JsValue, JsValue> {
         let options = parse_host_options(opts, self.engine.limits())?;
         let format = resolve_format(format, &options, InputFormat::Tex)?;
-        let request = options.request(format);
+        let request = options.layout_request(format);
         let measurements = self
             .engine
             .measure_request(input.as_bytes(), &request)
@@ -1091,6 +1119,7 @@ impl MathwrightEngine {
         opts: Option<JsValue>,
     ) -> Result<JsValue, JsValue> {
         let options = parse_host_options(opts, self.engine.limits())?;
+        options.reject_wrap("validate")?;
         let format = resolve_format(format, &options, InputFormat::Tex)?;
         let request = options.request(format);
         let report = self.engine.validate_request(input.as_bytes(), &request);
@@ -1103,7 +1132,7 @@ impl MathwrightEngine {
     pub fn layout(&self, input: &str, opts: Option<JsValue>) -> Result<JsValue, JsValue> {
         let options = parse_host_options(opts, self.engine.limits())?;
         let format = resolve_format(None, &options, InputFormat::Tex)?;
-        let request = options.request(format);
+        let request = options.layout_request(format);
         let output = self
             .engine
             .layout_request(input.as_bytes(), &request)
@@ -1127,7 +1156,7 @@ impl MathwrightEngine {
     pub fn source_regions(&self, input: &str, opts: Option<JsValue>) -> Result<JsValue, JsValue> {
         let options = parse_host_options(opts, self.engine.limits())?;
         let format = resolve_format(None, &options, InputFormat::Tex)?;
-        let request = options.request(format);
+        let request = options.layout_request(format);
         let output = self
             .engine
             .layout_request(input.as_bytes(), &request)
@@ -1171,7 +1200,7 @@ impl MathwrightEngine {
     pub fn layout_partial(&self, input: &str, opts: Option<JsValue>) -> Result<JsValue, JsValue> {
         let options = parse_host_options(opts, self.engine.limits())?;
         let format = resolve_format(None, &options, InputFormat::Tex)?;
-        let request = options.request(format);
+        let request = options.layout_request(format);
         let partial = self
             .engine
             .layout_partial_request(input.as_bytes(), &request)
@@ -1201,7 +1230,7 @@ impl MathwrightEngine {
     ) -> Result<JsValue, JsValue> {
         let options = parse_host_options(opts, self.engine.limits())?;
         let format = resolve_format(None, &options, InputFormat::Tex)?;
-        let request = options.request(format);
+        let request = options.layout_request(format);
         let px = render_px(pxPerEm, &options, 1.0)?;
         let output = self
             .engine
@@ -1231,6 +1260,7 @@ impl MathwrightEngine {
     #[wasm_bindgen(js_name = renderMathMl, unchecked_return_type = "MathMlResult")]
     pub fn render_mathml(&self, input: &str, opts: Option<JsValue>) -> Result<JsValue, JsValue> {
         let options = parse_host_options(opts, self.engine.limits())?;
+        options.reject_wrap("renderMathml")?;
         let format = resolve_format(None, &options, InputFormat::Tex)?;
         let request = options.request(format);
         let parsed = self
@@ -1255,6 +1285,7 @@ impl MathwrightEngine {
         opts: Option<JsValue>,
     ) -> Result<JsValue, JsValue> {
         let options = parse_host_options(opts, self.engine.limits())?;
+        options.reject_wrap("exportText")?;
         let format = resolve_format(None, &options, InputFormat::Tex)?;
         let request = options.request(format);
         let target = parse_text_export_target(target.as_deref())?;
@@ -1296,7 +1327,7 @@ impl MathwrightEngine {
     ) -> Result<Vec<u8>, JsValue> {
         let options = parse_host_options(opts, self.engine.limits())?;
         let format = resolve_format(None, &options, InputFormat::Tex)?;
-        let request = options.request(format);
+        let request = options.layout_request(format);
         let pt_per_em = ptPerEm.unwrap_or(24.0);
         if !(pt_per_em.is_finite() && pt_per_em > 0.0) {
             return Err(invalid_argument("ptPerEm must be finite and positive"));
@@ -1351,7 +1382,7 @@ impl MathwrightEngine {
     ) -> Result<JsValue, JsValue> {
         let options = parse_host_options(opts, self.engine.limits())?;
         let format = resolve_format(None, &options, InputFormat::Tex)?;
-        let request = options.request(format);
+        let request = options.layout_request(format);
         let px = render_px(pxPerEm, &options, 1.0)?;
         let output = self
             .engine
@@ -1407,7 +1438,7 @@ impl MathwrightEngine {
     ) -> Result<JsValue, JsValue> {
         let options = parse_host_options(opts, self.engine.limits())?;
         let format = resolve_format(None, &options, InputFormat::Tex)?;
-        let request = options.request(format);
+        let request = options.layout_request(format);
         let px = render_px(pxPerEm, &options, 1.0)?;
         let partial = self
             .engine
@@ -1475,7 +1506,7 @@ impl MathwrightEngine {
     ) -> Result<JsValue, JsValue> {
         let options = parse_host_options(opts, self.engine.limits())?;
         let format = resolve_format(None, &options, InputFormat::Tex)?;
-        let request = options.request(format);
+        let request = options.layout_request(format);
         let px = render_px(pxPerEm, &options, 1.0)?;
         let output = self
             .engine
@@ -1586,25 +1617,13 @@ export interface ViewportOptions {
   height?: number;
 }
 
-export interface LayoutOptions {
-  /** Display style at the root formula. */
-  display?: boolean;
-  /** Maximum width in em for opt-in root display row wrapping. */
-  wrapWidth?: number;
-  /** Input format; defaults to tex for every convenience API. */
-  format?: InputFormat;
+export interface LayoutOptions extends RequestOptions {
   /** Default color as a CSS hex string for rendering. */
   color?: string;
-  /** Request-scoped TeX preamble; never mutates the engine preamble. */
-  preamble?: string;
-  /** Partial limits override for this request only. */
-  limits?: LimitsInput;
-  /** Nested inspection filter. */
-  inspect?: InspectOptions;
-  sections?: string[];
-  depth?: number;
-  limit?: number;
-  offset?: number;
+  /** Optional display root row wrapping width in em; requires display. */
+  wrapWidth?: number;
+  /** Optional display wrap alignment; requires wrapWidth. */
+  wrapAlign?: "left" | "center";
   /** Render color mode; SVG defaults to currentColor when no color is given. */
   colorMode?: "resolved" | "currentColor";
   background?: string;
@@ -1628,9 +1647,26 @@ export interface LayoutOptions {
   mode?: "path";
 }
 
-export type RequestOptions = LayoutOptions;
 export type RenderOptions = LayoutOptions;
 export type DrawOptions = LayoutOptions;
+
+export interface RequestOptions {
+  /** Display style at the root formula. */
+  display?: boolean;
+  /** Input format; defaults to tex for every convenience API. */
+  format?: InputFormat;
+  /** Request-scoped TeX preamble; never mutates the engine preamble. */
+  preamble?: string;
+  /** Partial limits override for this request only. */
+  limits?: LimitsInput;
+  /** Nested inspection filter. */
+  inspect?: InspectOptions;
+  sections?: string[];
+  depth?: number;
+  limit?: number;
+  offset?: number;
+}
+
 
 export interface SceneInfo {
   width: number;

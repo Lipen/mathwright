@@ -61,25 +61,13 @@ export interface ViewportOptions {
   height?: number;
 }
 
-export interface LayoutOptions {
-  /** Display style at the root formula. */
-  display?: boolean;
-  /** Input format; defaults to tex for every convenience API. */
-  format?: InputFormat;
+export interface LayoutOptions extends RequestOptions {
   /** Default color as a CSS hex string for rendering. */
   color?: string;
-  /** Request-scoped TeX preamble; never mutates the engine preamble. */
-  preamble?: string;
   /** Optional display root row wrapping width in em; requires display. */
   wrapWidth?: number;
-  /** Partial limits override for this request only. */
-  limits?: LimitsInput;
-  /** Nested inspection filter. */
-  inspect?: InspectOptions;
-  sections?: string[];
-  depth?: number;
-  limit?: number;
-  offset?: number;
+  /** Optional display wrap alignment; requires wrapWidth. */
+  wrapAlign?: "left" | "center";
   /** Render color mode; SVG defaults to currentColor when no color is given. */
   colorMode?: "resolved" | "currentColor";
   background?: string;
@@ -96,12 +84,31 @@ export interface LayoutOptions {
   widthPx?: number;
   heightPx?: number;
   premultiplied?: boolean;
+  title?: string;
+  paddingPt?: number;
   mode?: "path";
 }
 
-export type RequestOptions = LayoutOptions;
 export type RenderOptions = LayoutOptions;
 export type DrawOptions = LayoutOptions;
+
+export interface RequestOptions {
+  /** Display style at the root formula. */
+  display?: boolean;
+  /** Input format; defaults to tex for every convenience API. */
+  format?: InputFormat;
+  /** Request-scoped TeX preamble; never mutates the engine preamble. */
+  preamble?: string;
+  /** Partial limits override for this request only. */
+  limits?: LimitsInput;
+  /** Nested inspection filter. */
+  inspect?: InspectOptions;
+  sections?: string[];
+  depth?: number;
+  limit?: number;
+  offset?: number;
+}
+
 export type TextExportFormat = "tex" | "unicodemath" | "omml";
 
 export interface TextExportLoss {
@@ -410,7 +417,7 @@ export class MathwrightEngine {
   parse(
     input: string,
     format?: string,
-    opts?: LayoutOptions,
+    opts?: RequestOptions,
   ): ParseResult;
   inspect(
     input: string,
@@ -425,7 +432,7 @@ export class MathwrightEngine {
   validate(
     input: string,
     format?: string,
-    opts?: LayoutOptions,
+    opts?: RequestOptions,
   ): ValidationReport;
   layout(input: string, opts?: LayoutOptions): SceneInfo;
   sceneToCommands(
@@ -434,13 +441,13 @@ export class MathwrightEngine {
     pxPerEm?: number,
   ): DrawCommands;
   renderSvg(input: string, opts?: LayoutOptions, pxPerEm?: number): SvgResult;
-  renderMathMl(input: string, opts?: LayoutOptions): MathMlResult;
+  renderMathMl(input: string, opts?: RequestOptions): MathMlResult;
   exportText(
     input: string,
     target?: TextExportFormat | null,
-    opts?: LayoutOptions,
+    opts?: RequestOptions,
   ): TextExportResult;
-  speech(input: string, opts?: LayoutOptions): SpeechResult;
+  speech(input: string, opts?: RequestOptions): SpeechResult;
   renderRgba(input: string, opts?: LayoutOptions, pxPerEm?: number): RgbaResult;
   renderRgbaAsync(
     input: string,

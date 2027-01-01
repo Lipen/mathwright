@@ -63,6 +63,16 @@
 #define MW_REQUEST_LIMITS 2
 
 /**
+ * Wrapped display lines are centered inside the widest line.
+ */
+#define MW_WRAP_ALIGN_CENTER 0
+
+/**
+ * Wrapped display lines start at the left edge.
+ */
+#define MW_WRAP_ALIGN_LEFT 1
+
+/**
  * Draw option enabling a pixel viewport.
  */
 #define MW_DRAW_VIEWPORT 1
@@ -304,6 +314,10 @@ typedef struct mw_request_options_t {
    * Optional display row wrapping width in `em`; `0` disables wrapping.
    */
   double wrap_width;
+  /**
+   * Display wrap alignment (`MW_WRAP_ALIGN_CENTER` or `MW_WRAP_ALIGN_LEFT`).
+   */
+  uint32_t wrap_align;
 } mw_request_options_t;
 
 /**

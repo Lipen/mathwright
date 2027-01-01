@@ -153,7 +153,7 @@ cc -std=gnu11 -I include ffi-smoke.c \
 Провал компиляции сохраняет предыдущую преамбулу и кэш вёрстки, а ошибки преамбулы несут `format = "tex"`.
 Преамбула влияет только на TeX-вход и не меняет разбор MathML, UnicodeMath, AsciiMath, Typst math, OMML или AST JSON.
 Повторная установка той же преамбулы сохраняет кэш, а изменённая преамбула очищает кэшированные вёрстки.
-Request-scoped преамбулы используют `mw_request_options_t.preamble` и `preamble_len`, а положительный `mw_request_options_t.wrap_width` включает перенос корневой display-строки в `em` без изменения состояния движка и очистки общего кэша.
+Request-scoped преамбулы используют `mw_request_options_t.preamble` и `preamble_len`. Положительный `mw_request_options_t.wrap_width` вместе с `mw_request_options_t.wrap_align` (`MW_WRAP_ALIGN_CENTER` по умолчанию или `MW_WRAP_ALIGN_LEFT`) включает перенос корневой display-строки в `em` для операций с вёрсткой без изменения состояния движка и очистки общего кэша; операции без вёрстки отклоняют настройки переноса.
 
 ```c
 const char *preamble = "\\newcommand{\\R}{\\mathbb{R}}";

@@ -460,6 +460,17 @@ public final class SmokeTests {
                                         > plain.metrics().ascent() + plain.metrics().descent(),
                                 "request wrap width adds lines");
                     }
+                    try (MathwrightScene centered = engine.layout(
+                                    wrapSource,
+                                    RequestOptions.DEFAULT.withDisplay(true).withWrapWidth(8.0)
+                                            .withWrapAlign(WrapAlign.CENTER));
+                            MathwrightScene left = engine.layout(
+                                    wrapSource,
+                                    RequestOptions.DEFAULT.withDisplay(true).withWrapWidth(8.0)
+                                            .withWrapAlign(WrapAlign.LEFT))) {
+                        check(!Arrays.equals(centered.serialize(SceneFormat.JSON), left.serialize(SceneFormat.JSON)),
+                                "wrap align changes line positions");
+                    }
 
                     RequestOptions onlyTex = RequestOptions.DEFAULT;
                     equal(onlyTex.format(), InputFormat.TEX, "default request format");

@@ -64,7 +64,7 @@ pub use mathwright_model::{
     ModelBlock, ModelBounds, ModelSceneBinding, ModelSceneGroupBinding, VirtualModel,
 };
 pub use omml_export::to_omml_document;
-pub use request::{InspectOptions, RequestOptions, WrapOptions};
+pub use request::{InspectOptions, LayoutRequestOptions, RequestOptions, WrapAlign, WrapOptions};
 pub use text_export::{
     TextExport, TextExportFormat, TextExportLoss, TextExportOptions, to_tex_document,
     to_unicode_math_document,

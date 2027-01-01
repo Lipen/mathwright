@@ -153,7 +153,7 @@ An empty source, or `NULL` with `len == 0`, clears the preamble, while `NULL` wi
 A failed compile preserves the previous preamble and layout cache, and preamble errors carry `format = "tex"`.
 The preamble affects only TeX input and does not change parsing for MathML, UnicodeMath, AsciiMath, Typst math, OMML or AST JSON.
 Installing the same preamble again preserves the cache, while a changed preamble clears cached layouts.
-Request-scoped preambles use `mw_request_options_t.preamble` and `preamble_len`, and a positive `mw_request_options_t.wrap_width` enables opt-in root display row wrapping in `em` without mutating engine state or clearing the shared cache.
+Request-scoped preambles use `mw_request_options_t.preamble` and `preamble_len`. A positive `mw_request_options_t.wrap_width` with `mw_request_options_t.wrap_align` (`MW_WRAP_ALIGN_CENTER` by default or `MW_WRAP_ALIGN_LEFT`) enables opt-in root display row wrapping in `em` for layout-producing operations without mutating engine state or clearing the shared cache; non-layout operations reject wrap settings.
 
 ```c
 const char *preamble = "\\newcommand{\\R}{\\mathbb{R}}";

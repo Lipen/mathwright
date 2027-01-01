@@ -19,7 +19,9 @@ use mathwright_agent::{
     AGENT_RESPONSE_SCHEMA_VERSION, AgentRenderOptions, Artifact, ArtifactKind, EngineInfo,
     ResponseEnvelope, capabilities_for_host, error_diagnostics, render_artifacts,
 };
-use mathwright_core::{LimitsProfile, RequestOptions, WrapOptions};
+use mathwright_core::{
+    LayoutRequestOptions, LimitsProfile, RequestOptions, WrapAlign, WrapOptions,
+};
 use mathwright_render::ColorMode;
 use mathwright_scene::{Color, Scene, SceneFormat, serialize, serialize_json_pretty};
 use rayon::prelude::*;
@@ -337,6 +339,9 @@ struct InspectArgs {
     /// Maximum width in em for opt-in root display row wrapping.
     #[arg(long)]
     wrap_width: Option<f64>,
+    /// Alignment of wrapped display lines: left or center.
+    #[arg(long)]
+    wrap_align: Option<String>,
     /// Path to an OpenType math font.
     #[arg(long)]
     font: Option<PathBuf>,
@@ -377,6 +382,9 @@ struct MeasureArgs {
     /// Maximum width in em for opt-in root display row wrapping.
     #[arg(long)]
     wrap_width: Option<f64>,
+    /// Alignment of wrapped display lines: left or center.
+    #[arg(long)]
+    wrap_align: Option<String>,
     /// Path to an OpenType math font.
     #[arg(long)]
     font: Option<PathBuf>,
@@ -461,6 +469,9 @@ struct HashArgs {
     /// Maximum width in em for opt-in root display row wrapping.
     #[arg(long)]
     wrap_width: Option<f64>,
+    /// Alignment of wrapped display lines: left or center.
+    #[arg(long)]
+    wrap_align: Option<String>,
     /// Font size in pixels per em.
     #[arg(long, default_value_t = 24.0)]
     size: f64,
@@ -498,6 +509,9 @@ struct VerifyArgs {
     /// Maximum width in em for opt-in root display row wrapping.
     #[arg(long)]
     wrap_width: Option<f64>,
+    /// Alignment of wrapped display lines: left or center.
+    #[arg(long)]
+    wrap_align: Option<String>,
     /// Require --file to fail parsing or layout.
     #[arg(long)]
     expect_error: bool,
@@ -532,6 +546,9 @@ struct RenderArgs {
     /// Maximum width in em for opt-in root display row wrapping.
     #[arg(long)]
     wrap_width: Option<f64>,
+    /// Alignment of wrapped display lines: left or center.
+    #[arg(long)]
+    wrap_align: Option<String>,
     /// Font size in pixels (px per em).
     #[arg(long, default_value_t = 24.0)]
     size: f64,
@@ -701,23 +718,30 @@ fn request_options(
         preamble: preamble.map(|preamble| preamble.text.clone()),
         limits: None,
         inspect,
-        wrap: None,
     }
 }
 
-fn wrap_options(value: Option<f64>) -> Result<Option<WrapOptions>, String> {
-    value
-        .map(|width| {
-            WrapOptions::from_em(width).ok_or_else(|| {
+fn wrap_options(value: Option<f64>, align: Option<&str>) -> Result<Option<WrapOptions>, String> {
+    let align = match align {
+        Some(text) => Some(
+            WrapAlign::parse(text)
+                .ok_or_else(|| "wrap alignment must be left or center".to_string())?,
+        ),
+        None => None,
+    };
+    match (value, align) {
+        (Some(width), align) => WrapOptions::from_em_with_align(width, align.unwrap_or_default())
+            .map(Some)
+            .ok_or_else(|| {
                 "wrap width must be finite, positive and representable in em hundredths".to_string()
-            })
-        })
-        .transpose()
+            }),
+        (None, Some(_)) => Err("wrap alignment requires wrap width".to_string()),
+        (None, None) => Ok(None),
+    }
 }
 
-fn with_wrap(mut request: RequestOptions, wrap: Option<WrapOptions>) -> RequestOptions {
-    request.wrap = wrap;
-    request
+fn with_wrap(request: RequestOptions, wrap: Option<WrapOptions>) -> LayoutRequestOptions {
+    LayoutRequestOptions { request, wrap }
 }
 
 fn mark_preamble_path(diagnostics: &mut [Diagnostic], preamble: Option<&LoadedPreamble>) {
@@ -741,7 +765,7 @@ fn mark_preamble_path(diagnostics: &mut [Diagnostic], preamble: Option<&LoadedPr
 fn verify_request(
     engine: &Engine,
     input: &[u8],
-    request: &RequestOptions,
+    request: &LayoutRequestOptions,
     expect_error: bool,
     format_label: &str,
 ) -> VerifyReport {
@@ -1185,7 +1209,7 @@ fn run_inspect(args: InspectArgs) -> ExitCode {
         limit: args.limit,
         offset: args.offset,
     };
-    let wrap = match wrap_options(args.wrap_width) {
+    let wrap = match wrap_options(args.wrap_width, args.wrap_align.as_deref()) {
         Ok(wrap) => wrap,
         Err(message) => return host_failure(args.json, "invalid_argument", message),
     };
@@ -1234,7 +1258,7 @@ fn run_measure(args: MeasureArgs) -> ExitCode {
         Ok(format) => format,
         Err(error) => return setup_failure(error, args.json),
     };
-    let wrap = match wrap_options(args.wrap_width) {
+    let wrap = match wrap_options(args.wrap_width, args.wrap_align.as_deref()) {
         Ok(wrap) => wrap,
         Err(message) => return host_failure(args.json, "invalid_argument", message),
     };
@@ -1410,7 +1434,7 @@ fn run_hash(args: HashArgs) -> ExitCode {
         Ok(color) => color,
         Err(message) => return host_failure(args.json, "invalid_argument", message),
     };
-    let wrap = match wrap_options(args.wrap_width) {
+    let wrap = match wrap_options(args.wrap_width, args.wrap_align.as_deref()) {
         Ok(wrap) => wrap,
         Err(message) => return host_failure(args.json, "invalid_argument", message),
     };
@@ -1457,7 +1481,7 @@ fn run_verify(args: VerifyArgs) -> ExitCode {
         Ok(engine) => engine,
         Err(error) => return setup_failure(error, args.json),
     };
-    let wrap = match wrap_options(args.wrap_width) {
+    let wrap = match wrap_options(args.wrap_width, args.wrap_align.as_deref()) {
         Ok(wrap) => wrap,
         Err(message) => return host_failure(args.json, "invalid_argument", message),
     };
@@ -1654,7 +1678,7 @@ fn run_render(args: RenderArgs) -> ExitCode {
         Ok(format) => format,
         Err(error) => return setup_failure(error, args.json),
     };
-    let wrap = match wrap_options(args.wrap_width) {
+    let wrap = match wrap_options(args.wrap_width, args.wrap_align.as_deref()) {
         Ok(wrap) => wrap,
         Err(message) => return host_failure(args.json, "invalid_argument", message),
     };
@@ -1896,7 +1920,10 @@ fn run_golden_hash(engine: &Engine, files: &[PathBuf]) -> ExitCode {
                 return ExitCode::from(2);
             }
         };
-        let request = request_options(InputFormat::Tex, formula.display, None, None);
+        let request = with_wrap(
+            request_options(InputFormat::Tex, formula.display, None, None),
+            None,
+        );
         let output = match engine.layout_request(formula.tex.as_bytes(), &request) {
             Ok(output) => output,
             Err(error) => {
@@ -1993,7 +2020,10 @@ fn run_golden(args: GoldenArgs) -> ExitCode {
                 return ExitCode::from(2);
             }
         };
-        let request = request_options(InputFormat::Tex, formula.display, None, None);
+        let request = with_wrap(
+            request_options(InputFormat::Tex, formula.display, None, None),
+            None,
+        );
         let output = match engine.layout_request(formula.tex.as_bytes(), &request) {
             Ok(output) => output,
             Err(error) => {
@@ -2061,7 +2091,10 @@ fn compare_corpus(
     let mut mismatching = Vec::new();
     for path in &files {
         let formula = load_formula(path)?;
-        let request = request_options(InputFormat::Tex, formula.display, None, None);
+        let request = with_wrap(
+            request_options(InputFormat::Tex, formula.display, None, None),
+            None,
+        );
         let reference_scene = match reference.layout_request(formula.tex.as_bytes(), &request) {
             Ok(output) => serialize(&output.scene, SceneFormat::Postcard)
                 .map_err(|error| error.to_string())?,
@@ -2309,7 +2342,10 @@ fn run_corpus(args: CorpusArgs) -> ExitCode {
     };
     let run_one = |path: &Path, expect_error: bool| -> Result<(usize, usize, usize), String> {
         let formula = load_formula(path)?;
-        let request = request_options(InputFormat::Tex, formula.display, None, None);
+        let request = with_wrap(
+            request_options(InputFormat::Tex, formula.display, None, None),
+            None,
+        );
         let result = engine.layout_request(formula.tex.as_bytes(), &request);
         match (expect_error, result) {
             (false, Ok(output)) => {
@@ -2464,7 +2500,10 @@ fn run_report(args: ReportArgs) -> ExitCode {
                 return ExitCode::from(2);
             }
         };
-        let request = request_options(InputFormat::Tex, formula.display, None, None);
+        let request = with_wrap(
+            request_options(InputFormat::Tex, formula.display, None, None),
+            None,
+        );
         let layout = engine.layout_request(formula.tex.as_bytes(), &request);
         match layout {
             Ok(output) => {
