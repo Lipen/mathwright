@@ -1644,6 +1644,27 @@ try {
     assert.equal(broken.scale, "—");
     assert.match(broken.summary, /wraps into lines/);
     assert.match(broken.snippet, /^<mathwright-formula display wrap-width="[0-9.]+">$/);
+
+    await page.click('[data-overflow-width="680"]');
+    await page.waitForFunction(() => {
+      const badge = document.querySelector("#overflow-badge")?.textContent?.trim();
+      return badge === "Fits";
+    });
+    const fitting = await page.evaluate(() => {
+      const formula = document.querySelector("#overflow-formula");
+      const svg = formula?.shadowRoot?.querySelector("svg");
+      return {
+        badge: document.querySelector("#overflow-badge")?.textContent?.trim(),
+        summary: document.querySelector("#overflow-summary")?.textContent?.trim() ?? "",
+        wrapWidth: formula?.getAttribute("wrap-width"),
+        svgWidth: svg?.getBoundingClientRect().width ?? 0,
+        hostWidth: formula?.getBoundingClientRect().width ?? 0,
+      };
+    });
+    assert.equal(fitting.badge, "Fits");
+    assert.match(fitting.summary, /already fits the column/);
+    assert.ok(fitting.wrapWidth && Number(fitting.wrapWidth) > 0);
+    assert.ok(fitting.svgWidth <= fitting.hostWidth + 1);
   });
 
   await pageCheck(desktop, "/demos/article/", async (page) => {

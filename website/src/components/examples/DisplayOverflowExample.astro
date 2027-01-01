@@ -256,10 +256,11 @@ const copy = ru
     }
 
     if (fit === "break") {
-      if (badge) badge.textContent = ru ? "Перенос" : "Break";
+      const wraps = rendered < natural - 1;
+      if (badge) badge.textContent = wraps ? (ru ? "Перенос" : "Break") : (ru ? "Влезает" : "Fits");
       if (summary) {
         const scrollNeeded = formula.scrollWidth > formula.clientWidth + 1;
-        if (rendered >= natural - 1) {
+        if (!wraps) {
           summary.textContent = ru
             ? "Формула уже помещается в колонку и не требует переноса."
             : "The formula already fits the column without wrapping.";
