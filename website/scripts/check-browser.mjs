@@ -1349,7 +1349,7 @@ try {
   }
 
   await pageCheck(desktop, "/demos/", async (page) => {
-    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 10);
+    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 11);
     const gallery = await page.evaluate(() => ({
       heading: document.querySelector("h1")?.textContent?.trim(),
       cards: Array.from(document.querySelectorAll(".ex-card")).map((card) => ({
@@ -1372,6 +1372,7 @@ try {
       `${base}demos/mathml/`,
       `${base}demos/formats/`,
       `${base}demos/overflow/`,
+      `${base}demos/inline-fragments/`,
     ]);
     assert.ok(gallery.cards.every((card) => card.tag === "A"), "whole demo card should be a link");
     assert.ok(gallery.cards.every((card) => card.nestedLinks === 0), "cards should not nest links");
@@ -1495,13 +1496,15 @@ try {
   await pageCheck(desktop, "/ru/demos/", async (page) => {
     const heading = await page.locator("h1").textContent();
     assert.match(heading ?? "", /Полноценные демо/);
-    assert.equal(await page.locator(".ex-card").count(), 10);
+    assert.equal(await page.locator(".ex-card").count(), 11);
     const zoom = await page.locator('[data-demo-slug="text"]').getAttribute("href");
     assert.equal(zoom, `${base}ru/demos/text/`);
     const formats = await page.locator('[data-demo-slug="formats"]').getAttribute("href");
     assert.equal(formats, `${base}ru/demos/formats/`);
     const overflow = await page.locator('[data-demo-slug="overflow"]').getAttribute("href");
     assert.equal(overflow, `${base}ru/demos/overflow/`);
+    const inlineFragments = await page.locator('[data-demo-slug="inline-fragments"]').getAttribute("href");
+    assert.equal(inlineFragments, `${base}ru/demos/inline-fragments/`);
   });
 
   await pageCheck(desktop, "/demos/overflow/", async (page) => {
@@ -1689,6 +1692,55 @@ try {
     assert.ok(fitting.wrapWidth && Number(fitting.wrapWidth) > 0);
     assert.ok(fitting.svgWidth <= fitting.hostWidth + 1);
   });
+
+  for (const route of ["/demos/inline-fragments/", "/ru/demos/inline-fragments/"]) {
+    await pageCheck(desktop, route, async (page) => {
+      await page.waitForFunction(() => {
+        const root = document.querySelector("#inline-fragments-root");
+        return root?.getAttribute("data-state") === "ready" && document.querySelectorAll(".ex-inline-fragment").length > 0;
+      }, null, { timeout: 20000 });
+      const initial = await page.evaluate(() => ({
+        fragments: Number(document.querySelector("#fragments-count")?.textContent ?? "0"),
+        lines: Number(document.querySelector("#fragments-lines-count")?.textContent ?? "0"),
+        dropped: Number(document.querySelector("#fragments-dropped")?.textContent ?? "0"),
+        summary: document.querySelector("#fragments-summary")?.textContent ?? "",
+        lineBoxes: document.querySelectorAll(".ex-inline-line").length,
+        fragmentBoxes: document.querySelectorAll(".ex-inline-fragment").length,
+      }));
+      assert.ok(initial.fragments > 5, "inline fragments split the formula");
+      assert.ok(initial.lines > 1, "host paragraph engine breaks the formula across lines");
+      assert.equal(initial.lineBoxes, initial.lines);
+      assert.equal(initial.fragmentBoxes, initial.fragments);
+      assert.match(initial.summary, /\d+ px/);
+      await page.click('[data-fragments-width="280"]');
+      await page.waitForFunction((previous) => {
+        const current = Number(document.querySelector("#fragments-lines-count")?.textContent ?? "0");
+        return current > previous;
+      }, initial.lines);
+      const narrower = await page.evaluate(() => ({
+        width: document.querySelector("#fragments-width-value")?.textContent?.trim() ?? "",
+        lines: Number(document.querySelector("#fragments-lines-count")?.textContent ?? "0"),
+        dropped: Number(document.querySelector("#fragments-dropped")?.textContent ?? "0"),
+      }));
+      assert.equal(narrower.width, "280 px");
+      assert.ok(narrower.lines > initial.lines);
+      assert.ok(narrower.dropped > 0);
+      await page.click('[data-fragments-policy="priority"]');
+      await page.waitForFunction(() =>
+        document.querySelector('[data-fragments-policy="priority"]')?.getAttribute("aria-pressed") === "true",
+      );
+      const boundaries = await page.evaluate(() =>
+        Array.from(document.querySelectorAll(".ex-inline-line")).map((line) =>
+          line.querySelector(".ex-inline-fragment")?.getAttribute("data-line-start-gap"),
+        ),
+      );
+      assert.ok(
+        boundaries.every((value) => !value || value !== "forbidden"),
+        `host policy must never break at a forbidden gap: ${boundaries.join(",")}`,
+      );
+      await assertNoOverflow(page, `desktop ${route}`);
+    });
+  }
 
   await pageCheck(desktop, "/demos/article/", async (page) => {
     await page.waitForFunction(() => document.querySelectorAll(".ex-equation").length === 3);
@@ -2699,8 +2751,22 @@ try {
     });
   }
 
+  for (const route of ["/demos/inline-fragments/", "/ru/demos/inline-fragments/"]) {
+    await pageCheck(mobile, route, async (page) => {
+      await page.waitForFunction(() => {
+        const root = document.querySelector("#inline-fragments-root");
+        return root?.getAttribute("data-state") === "ready" && document.querySelectorAll(".ex-inline-fragment").length > 0;
+      }, null, { timeout: 20000 });
+      const lineCount = await page.evaluate(() =>
+        Number(document.querySelector("#fragments-lines-count")?.textContent ?? "0"),
+      );
+      assert.ok(lineCount > 1);
+      await assertNoOverflow(page, `mobile ${route}`);
+    });
+  }
+
   await pageCheck(mobile, "/demos/", async (page) => {
-    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 10);
+    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 11);
     await page.locator('[data-demo-slug="text"] .ex-card__stage').click();
     await page.waitForFunction(() => document.getElementById("demo-modal")?.open === true);
     await page.frameLocator("#demo-modal iframe").locator("#text-formula").waitFor();

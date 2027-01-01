@@ -204,6 +204,11 @@ export default defineConfig({
               slug: "docs/how-to/compose-formulas-in-paragraphs",
             },
             {
+              label: "Breakable inline formula fragments",
+              translations: { ru: "Разбиваемые inline-фрагменты" },
+              slug: "docs/how-to/inline-formula-fragments",
+            },
+            {
               label: "Embed on OpenHarmony",
               translations: { ru: "Встроить в OpenHarmony" },
               slug: "docs/how-to/embed-on-openharmony",

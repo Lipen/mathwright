@@ -26,7 +26,7 @@ Mathwright поставляет одно ядро движка и несколь
 | `mathwright-svg` | Rust-библиотека | Path-only SVG-бэкенд |
 | `mathwright-raster` | Rust-библиотека | Растровый бэкенд tiny-skia и вывод PNG |
 | `mathwright-viewer` | Десктопный бинарник | Просмотрщик `eframe` с экспортом SVG, PNG и PDF |
-| `mathwright-cli` | CLI и тестовый крейт | `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `export`, `speech`, `verify`, `hash`, `golden`, `verify-font`, `corpus`, `report` |
+| `mathwright-cli` | CLI и тестовый крейт | `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `fragments`, `render`, `export`, `speech`, `verify`, `hash`, `golden`, `verify-font`, `corpus`, `report` |
 | `mathwright-mcp` | Stdio MCP-хост | Тонкий JSON-RPC адаптер, выставляющий те же агентские операции по stdio |
 | `mathwright-ffi` | C ABI и опциональный Android JNI | `libmathwright_ffi`, `include/mathwright.h` и JNI-экспорты за `--features jni` |
 | `mathwright-wasm` | WebAssembly | `MathwrightEngine`, npm-пакет `@mathwright/wasm`, элемент `<mathwright-formula>` по подпути `@mathwright/wasm/element` и Node SSR-помощник по подпути `@mathwright/wasm/ssr` |
@@ -65,6 +65,7 @@ C ABI принимает явную строку формата, при этом
 | `validate` | Провалидировать вход без вёрстки и вернуть детерминированный список диагностик |
 | `inspect` | Вернуть IR, виртуальную модель, отчёт о шрифтах и диагностики с необязательным фильтром секций, глубины, лимита и смещения |
 | `measure` | Вернуть `measurements/1` в `em` с `baseline`, `ink_bounds` и `layout_fingerprint` |
+| `inlineFragments` | Вернуть `inline-fragments/1` с самодостаточными разбиваемыми фрагментами корневого row, промежутками и приоритетами разрывов |
 | `layout` | Разложить вход в принадлежащую вызывающему Scene и вернуть метрики с предупреждениями |
 | `sceneMetrics`, `sceneWarnings` | Прочитать метрики Scene в `em` и предупреждения, привязанные к этой Scene |
 | `sceneToCommands` | Преобразовать Scene в `draw-commands/1` с опциями единиц, paint, точности, viewport и cull |
@@ -99,6 +100,7 @@ Host-controlled placeholder формулы собирает существующ
 | `validate` | Провалидировать вход без вёрстки |
 | `inspect` | Проинспектировать IR, виртуальную модель, метрики, покрытие и диагностики с фильтрами |
 | `measure` | Измерить геометрию вёрстки без отрисовки |
+| `fragments` | Вернуть разбиваемые inline-фрагменты с промежутками и приоритетами разрывов |
 | `render` | Отрисовать в SVG, PNG, PDF, RGBA, `draw-commands/1`, MathML или внутреннюю сериализацию Scene |
 | `export` | Экспортировать разобранный вход в детерминированный текст TeX, UnicodeMath или OMML с явными потерями |
 | `verify` | Проверить файл или корпус на ожидаемые ошибки и детерминированный вывод |
@@ -129,7 +131,7 @@ Host-controlled placeholder формулы собирает существующ
 Тонкий фасад `mathwright` реэкспортирует независимые от бэкенда помощники из `mathwright-core`: `InspectionFilter`, `filter_inspection`, `PixelMeasurements`, `scale_measurements`, `VerifyReport` и `verify_bytes`.
 Эти помощники не требуют бэкенда рендера и остаются доступны в `mathwright` с `default-features = false`.
 CLI и `mathwright-mcp` вызывают одни и те же агентские операции и выдают один JSON-конверт.
-MCP-хост говорит по JSON-RPC через stdio, предоставляет `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` и `verify`, по умолчанию использует `tex` и профиль лимитов `untrusted` для инструментов формул и ограничивает файловые пути корнем `MATHWRIGHT_MCP_ROOT`, или рабочей директорией процесса, когда эта переменная не задана.
+MCP-хост говорит по JSON-RPC через stdio, предоставляет `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `fragments`, `render`, `hash` и `verify`, по умолчанию использует `tex` и профиль лимитов `untrusted` для инструментов формул и ограничивает файловые пути корнем `MATHWRIGHT_MCP_ROOT`, или рабочей директорией процесса, когда эта переменная не задана.
 Опубликованные JSON-схемы лежат в `website/assets/schemas/` и раздаются из `/docs/reference/schemas/`, а их список находится в [справочнике по поверхности агентов](../agent-surface/).
 
 ## C ABI
@@ -143,6 +145,7 @@ C ABI выставляет явные операции с append-only опцио
 Общей очереди предупреждений движка нет, предупреждения вёрстки принадлежат Scene через `mw_scene_warnings_json`, а предупреждения MathML возвращаются через необязательный буфер предупреждений `mw_engine_render_mathml`.
 `mw_engine_export_text_json` экспортирует любой вход в `tex`, `unicodemath` или `omml` и возвращает `{ text, format, losses, warnings }`; обёртки C++, JVM, Android и Apple выставляют ту же операцию.
 `mw_engine_source_regions_json` раскладывает любой вход и возвращает `{ width, ascent, descent, warnings, regions }` с байтовыми диапазонами UTF-8 и абсолютными `em` границами; обёртки C++, JVM, Android и Apple выставляют ту же операцию.
+`mw_engine_inline_fragments_json` возвращает JSON `inline-fragments/1` с самодостаточными разбиваемыми фрагментами корневого row, промежутками и приоритетами разрывов; обёртки C++, JVM, Android и Apple выставляют `inline_fragments_json` или `inlineFragments`.
 Операции цепочки текстовых fallback-шрифтов, `mw_engine_fonts_json`, профили лимитов, фильтрованный inspect и `mw_draw_options_t` входят в поверхность 0.6.0.
 `mw_scene_serialize` и `mw_scene_deserialize` остаются внутренними помощниками без переносимости полезной нагрузки.
 `mw_render_options_init` по умолчанию использует SVG `currentColor`, а растр требует resolved-цветов и возвращает полные метаданные RGBA.

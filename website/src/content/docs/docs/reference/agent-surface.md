@@ -46,7 +46,8 @@ Process exit code `0` appears only with `ok: true`, exit code 1 reports engine o
       "parsed_input": "parsed-input/1",
       "inspection": "inspection/1",
       "validation": "validation/1",
-      "speech": "speech/1"
+      "speech": "speech/1",
+      "inline_fragments": "inline-fragments/1"
     }
   }
 }
@@ -71,6 +72,7 @@ Preamble errors set `details.source = "preamble"` and include a top-level `path`
 | `validate` | Parse check without layout | `ValidationReport` with `schema_version`, validity, format and diagnostics |
 | `inspect` | IR, virtual model, fonts and diagnostics | `Inspection` with `schema_version`, optionally filtered |
 | `measure` | Inline layout metrics without rendering | `Measurements` in `em` with `baseline`, `ink_bounds`, `layout_fingerprint` and optional pixel payload |
+| `fragments` | Breakable inline fragments for a host paragraph engine | `inline-fragments/1` with fragments, gaps and break priorities |
 | `render` | Vector, raster and semantic artifacts | Metrics, diagnostics and artifact metadata |
 | `hash` | Deterministic artifact fingerprint | One `Artifact` record with SHA-256 |
 | `verify` | Corpus or file property check | Formula, error and determinism report |
@@ -78,7 +80,7 @@ Preamble errors set `details.source = "preamble"` and include a top-level `path`
 The CLI also provides `export`, which writes deterministic TeX, UnicodeMath or OMML text for parsed input and returns `text`, `format` and `losses` in the same envelope.
 The `speech` command returns basic English speech text in plain mode and `{ text, document }` with the validated `speech/1` plan in `--json` mode.
 
-`parse`, `validate`, `inspect`, `measure`, `hash` and `verify` accept `--input-file` or a positional input where applicable.
+`parse`, `validate`, `inspect`, `measure`, `fragments`, `hash` and `verify` accept `--input-file` or a positional input where applicable.
 All operations default to `tex`.
 Input format selection uses `--format` with `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` or explicit `auto`.
 `auto` runs only when selected and never overrides an explicit format.
@@ -172,6 +174,7 @@ Published schemas live next to the documentation in [`schemas/`](/mathwright/doc
 | Fonts report | [`fonts-1.json`](/mathwright/docs/reference/schemas/fonts-1.json) | `fonts/1` |
 | Draw commands | [`draw-commands-1.json`](/mathwright/docs/reference/schemas/draw-commands-1.json) | `draw-commands/1` |
 | Speech plan | [`speech-1.json`](/mathwright/docs/reference/schemas/speech-1.json) | `speech/1` |
+| Inline fragments | [`inline-fragments-1.json`](/mathwright/docs/reference/schemas/inline-fragments-1.json) | `inline-fragments/1` |
 
 Schema versions are independent of the package version.
 The `/N` suffix covers the shape and meaning of the fields.
@@ -183,7 +186,7 @@ Wire fields use snake_case.
 
 `mathwright-mcp` is a thin stdio MCP host over the same operations and response envelope.
 It owns only JSON-RPC framing, tool schemas and path confinement.
-It exposes `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify`.
+It exposes `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `fragments`, `render`, `hash` and `verify`.
 Each tool returns one `agent-response/1` JSON payload in MCP text content and sets MCP `isError` from `ok`.
 The host keeps no persistent engine state across calls and performs no network access.
 File arguments resolve only inside `MATHWRIGHT_MCP_ROOT`, or inside the current working directory when that variable is unset. Paths outside that root are rejected.

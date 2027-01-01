@@ -127,6 +127,8 @@ Use `git rebase` for integration and avoid merge commits.
 - `<mathwright-formula>` lives in `crates/mathwright-wasm/element.js`, shared pure helpers live in `element-shared.js`, and `ssr.js` must never enter browser branches.
 - Display formulas scroll horizontally by default, `fit="scale"` shrinks them to the container width, `wrap-width` enables opt-in root display row wrapping, and `wrap-align` selects centered or left alignment.
 - Inline formulas remain width-fitted for baseline alignment, and inline `wrap-width` is rejected.
+- `mathwright-core` exposes `layout_inline_fragments` and `Engine::layout_inline_fragments_request` for the public `inline-fragments/1` schema. Only the root `Row` splits into self-contained draw-command fragments with gaps and break priorities, nested constructs stay atomic, and hosts own paragraph line breaking.
+- Inline fragments are exposed as `inlineFragments` in WASM, Node and OHOS, `mw_engine_inline_fragments_json` in C ABI and C++, `inlineFragments` in JVM, Android and Apple, and `mathwright fragments` in CLI and MCP. Wrap options are rejected for this operation.
 - The SSR subpath renders declarative shadow DOM and skips initial WASM/font loading only when the SSR key matches, while any mutation or explicit `render()` uses the client path.
 - Android AARs include base and Compose flavors, and Compose `MathBlock`/`MathText`/`MathEditor` draw from `draw-commands/1`.
 - JVM host lives in `java/` on Java 22+ using Foreign Function and Memory API, Apple host lives in `apple/`, and OHOS N-API module must match the `.so` name.

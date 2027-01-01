@@ -13,6 +13,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Added opt-in `wrap-width` display row wrapping in core layout, WASM, `<mathwright-formula>` and SSR `wrapWidth`, with greedy breaks at top-level relations, binary operators and explicit spaces. `wrap-width` requires `display` and is rejected on inline formulas; C ABI, C++, JVM, Android, Apple, Node, OHOS, CLI and MCP expose the same display wrap width.
 - Added `wrapAlign`/`wrap-align`/`wrap_align` with centered wrapped lines by default and `left` as an alternative. Layout-only wrapping now lives in `LayoutRequestOptions` in Rust, and non-layout parse, validate, export and speech operations reject wrap settings across hosts.
 - Added an interactive display overflow demo at `/demos/overflow/` and `/ru/demos/overflow/` with column width presets, scroll, scale and line-breaking modes, and live width metrics.
+- Added opt-in `inlineFragments` layout and the `inline-fragments/1` schema for self-contained breakable inline formula fragments with local metrics, draw-command paths, source spans, gaps and break priorities. Rust core and facade, C ABI, C++, JVM, Android, Apple, WASM, Node, OHOS, CLI and MCP expose the operation.
+- Added the interactive breakable inline fragments demo at `/demos/inline-fragments/` and `/ru/demos/inline-fragments/`.
 
 ### Changed
 

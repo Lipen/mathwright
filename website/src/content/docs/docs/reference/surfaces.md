@@ -16,7 +16,7 @@ The internal Scene is a backend seam.
 | `mathwright-ir` | Rust library | Canonical Math IR, diagnostics, source map, validation and JSON |
 | `mathwright-input` | Rust library | `Frontend`, `NamedFrontend` plugin contract, TeX, AST JSON, MathML, UnicodeMath, AsciiMath, Typst math and OMML adapters |
 | `mathwright-model` | Rust library | Public virtual model, block geometry and fonts report |
-| `mathwright-core` | Rust library | Frontend integration, layout engine, limits profiles, cache, inspection filters, measurements, verification, MathML and TeX/UnicodeMath/OMML text export |
+| `mathwright-core` | Rust library | Frontend integration, layout engine, limits profiles, cache, inspection filters, measurements, verification, inline fragments, MathML and TeX/UnicodeMath/OMML text export |
 | `mathwright-speech` | Rust library | Neutral `speech/1` plan from Math IR and optional basic English renderer |
 | `mathwright-agent` | Rust library | Agent envelopes, artifact metadata and SHA-256, capabilities assembly and shared render operation with optional backends |
 | `mathwright-font` | Rust library | Font parsing, cmap, MATH tables, text font fallback chain and HarfRust shaping |
@@ -26,7 +26,7 @@ The internal Scene is a backend seam.
 | `mathwright-svg` | Rust library | Path-only SVG backend |
 | `mathwright-raster` | Rust library | tiny-skia raster backend and PNG output |
 | `mathwright-viewer` | Desktop binary | `eframe` viewer with SVG, PNG and PDF export |
-| `mathwright-cli` | CLI and test crate | `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `export`, `speech`, `verify`, `hash`, `golden`, `verify-font`, `corpus`, `report` |
+| `mathwright-cli` | CLI and test crate | `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `fragments`, `render`, `export`, `speech`, `verify`, `hash`, `golden`, `verify-font`, `corpus`, `report` |
 | `mathwright-mcp` | Stdio MCP host | Thin JSON-RPC adapter exposing the same agent operations over stdio |
 | `mathwright-ffi` | C ABI and optional Android JNI | `libmathwright_ffi`, `include/mathwright.h` and JNI exports behind `--features jni` |
 | `mathwright-wasm` | WebAssembly | `MathwrightEngine`, npm package `@mathwright/wasm`, the `<mathwright-formula>` element at `@mathwright/wasm/element` and the Node SSR helper at `@mathwright/wasm/ssr` |
@@ -65,6 +65,7 @@ All hosts accept UTF-8 strings or bytes, apply the same `Limits` semantics and r
 | `validate` | Validate input without layout and return a deterministic diagnostic list |
 | `inspect` | Return IR, virtual model, the font report and diagnostics with optional section, depth, limit and offset filter |
 | `measure` | Return `measurements/1` with `em` units, `baseline`, `ink_bounds` and `layout_fingerprint` |
+| `inlineFragments` | Return `inline-fragments/1` with self-contained breakable root-row fragments, gaps and break priorities |
 | `layout` | Lay out input into an owned Scene and return metrics with warnings |
 | `sceneMetrics`, `sceneWarnings` | Read Scene metrics in `em` and warnings attached to that Scene |
 | `sceneToCommands` | Convert a Scene to `draw-commands/1` with units, paint, precision, viewport and cull options |
@@ -99,6 +100,7 @@ See the [paragraph composition guide](../../how-to/compose-formulas-in-paragraph
 | `validate` | Validate input without layout |
 | `inspect` | Inspect IR, virtual model, metrics, coverage and diagnostics with filters |
 | `measure` | Measure layout geometry without rendering |
+| `fragments` | Return breakable inline fragments with gaps and break priorities |
 | `render` | Render to SVG, PNG, PDF, RGBA, `draw-commands/1`, MathML or internal Scene serialization |
 | `export` | Export parsed input to deterministic TeX, UnicodeMath or OMML text with explicit losses |
 | `verify` | Verify a file or corpus for expected errors and deterministic output |
@@ -129,7 +131,7 @@ Its `svg`, `pdf`, `raster` and `render` features enable only the requested rende
 The thin `mathwright` facade re-exports backend-independent helpers from `mathwright-core`: `InspectionFilter`, `filter_inspection`, `PixelMeasurements`, `scale_measurements`, `VerifyReport` and `verify_bytes`.
 Those helpers require no render backend and remain available under `mathwright` with `default-features = false`.
 The CLI and `mathwright-mcp` call the same agent operations and emit the same JSON envelope.
-The MCP host speaks JSON-RPC over stdio, exposes `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify`, defaults formula tools to `tex` and the `untrusted` limits profile, and confines file paths to `MATHWRIGHT_MCP_ROOT`, or to the process working directory when that variable is unset.
+The MCP host speaks JSON-RPC over stdio, exposes `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `fragments`, `render`, `hash` and `verify`, defaults formula tools to `tex` and the `untrusted` limits profile, and confines file paths to `MATHWRIGHT_MCP_ROOT`, or to the process working directory when that variable is unset.
 Published JSON schemas live in `website/assets/schemas/` and are staged to `/docs/reference/schemas/`, and are listed in the [agent surface reference](../agent-surface/).
 
 ## C ABI
@@ -143,6 +145,7 @@ Requests use `mw_request_options_t` with explicit format, optional request-scope
 There is no engine-wide warning queue, layout warnings belong to the Scene through `mw_scene_warnings_json`, and MathML warnings return through `mw_engine_render_mathml`'s optional warnings buffer.
 `mw_engine_export_text_json` exports any input to `tex`, `unicodemath` or `omml` and returns `{ text, format, losses, warnings }`; C++, JVM, Android and Apple wrappers expose the same operation.
 `mw_engine_source_regions_json` lays out any input and returns `{ width, ascent, descent, warnings, regions }` with UTF-8 byte spans and absolute `em` bounds; C++, JVM, Android and Apple wrappers expose the same operation.
+`mw_engine_inline_fragments_json` returns `inline-fragments/1` JSON with self-contained breakable root-row fragments, gaps and break priorities; C++, JVM, Android and Apple wrappers expose `inline_fragments_json` or `inlineFragments`.
 Font fallback chain operations, `mw_engine_fonts_json`, limits profiles, filtered inspect and `mw_draw_options_t` are part of the 0.6.0 surface.
 `mw_scene_serialize` and `mw_scene_deserialize` remain internal helpers with no payload portability.
 `mw_render_options_init` defaults to SVG `currentColor`, while raster requires resolved colors and returns full RGBA metadata.
@@ -165,6 +168,7 @@ The backend renders one formula to one page, while a document PDF writer compose
 `Engine` owns font registration, limits, preamble, layout cache and request operations.
 `Engine::layout` and `Engine::layout_request` return `LayoutOutput` with Scene, virtual model, diagnostics and warnings attached to the layout result.
 `Engine::layout_partial` and `Engine::layout_partial_request` provide opt-in layout for unfinished `tex` and `typst-math` input and return `PartialLayoutOutput` with `complete` and `incomplete` markers.
+`Engine::layout_inline_fragments_request` returns `InlineFragments` with self-contained breakable root-row fragments, gaps and priorities; the free function `layout_inline_fragments` works from a parsed document and `FontSet`.
 The facade re-exports `PartialLayoutOutput` and `IncompletePart`.
 `Engine::parse_request` and `validate_request` take `RequestOptions` with format, display, request-scoped preamble and optional limits override. `Engine::layout_request`, `inspect_request`, `measure_request` and `layout_partial_request` take `LayoutRequestOptions`, which adds `WrapOptions` with width in hundredths of an `em` and centered or left alignment.
 `Engine::add_text_font_fallback`, `set_text_font_fallbacks`, `clear_text_font_fallbacks` and `fonts_report` manage text fallback and the `fonts/1` report.

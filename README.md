@@ -125,7 +125,7 @@ Every renderer and exporter consumes that same structure, so an SVG, a PDF and a
 [Open the Playground](https://lipen.github.io/mathwright/playground/) to run the WASM engine without installing anything.
 Edit TeX, Typst math, MathML, UnicodeMath, AsciiMath, OMML or AST JSON with syntax highlighting, inspect Math IR, Scene, metrics, warnings and Canvas commands, and export SVG, PNG, PDF or MathML.
 
-The ten live demos exercise the public web component in real pages:
+The eleven live demos exercise the public web component and fragment API in real pages:
 
 - [Scientific note](https://lipen.github.io/mathwright/demos/article/) pre-renders formulas with declarative shadow DOM and hydrates without an initial WASM or font request.
 - [Formula gallery](https://lipen.github.io/mathwright/demos/formulas/) switches notation live while keeping the layout.
@@ -137,6 +137,7 @@ The ten live demos exercise the public web component in real pages:
 - [MathML beside the render](https://lipen.github.io/mathwright/demos/mathml/) compares deterministic SVG with native browser MathML and exposes copyable MathML Core.
 - [One formula, many formats](https://lipen.github.io/mathwright/demos/formats/) exports one TeX source to canonical TeX, UnicodeMath, OMML and MathML and reports every loss and warning.
 - [Display overflow](https://lipen.github.io/mathwright/demos/overflow/) compares horizontal scrolling, scale-to-fit and line breaking for a wide formula inside a resizable column.
+- [Breakable inline fragments](https://lipen.github.io/mathwright/demos/inline-fragments/) hands a long inline formula to a small host paragraph engine as fragments, gaps and break priorities.
 
 [Code examples](https://lipen.github.io/mathwright/docs/examples/) map common operations across CLI, Rust, C ABI, WASM, Node.js and OpenHarmony.
 
@@ -254,6 +255,7 @@ await formula.finishStreaming();
 ### Exports and releases
 
 - WASM, Node and OHOS expose `exportText` for canonical TeX, UnicodeMath and OMML.
+- Rust, C ABI, C++, JVM, Android, Apple, WASM, Node, OHOS and CLI expose `inlineFragments` for self-contained breakable inline formula fragments with gaps and break priorities.
 - CLI, Node, OHOS, C ABI, C++, JVM, Android and Apple expose the `speech/1` plan with basic English text.
 - Custom frontends and renderers link at compile time through `NamedFrontend` and `RenderBackend`.
 - Prebuilt C and C++ shared-library archives for Linux x64/arm64, Windows x64, macOS x64/arm64 and OpenHarmony arm64/x64 ship on [GitHub Releases](https://github.com/Lipen/mathwright/releases).
@@ -270,6 +272,7 @@ await formula.finishStreaming();
 | MathML Core | Accessibility and semantic search | Presentation MathML serialized directly from Math IR |
 | Speech plan | Screen readers and accessible previews | Neutral `speech/1` tree from Math IR, plus an optional basic English renderer |
 | Text export | Copy as TeX, diffs, Office equations and agent workflows | Deterministic TeX, UnicodeMath or OMML export with explicit loss entries |
+| Inline fragments | Host-owned paragraph layout | Self-contained fragment paths, metrics, gaps and break priorities in `inline-fragments/1` |
 
 Mathwright lays out one formula at a time.
 Opt-in `wrap-width` with `display` breaks a root display row at top-level relations, binary operators and explicit spaces; `wrap-align` selects centered or left-aligned lines, and every host exposes the same options as `wrapWidth`/`wrapAlign`, `wrap_width`/`wrap_align` or `WrapOptions`.

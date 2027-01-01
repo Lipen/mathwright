@@ -46,7 +46,8 @@ CLI, Rust API и MCP-хост используют общие входы, лим
       "parsed_input": "parsed-input/1",
       "inspection": "inspection/1",
       "validation": "validation/1",
-      "speech": "speech/1"
+      "speech": "speech/1",
+      "inline_fragments": "inline-fragments/1"
     }
   }
 }
@@ -71,6 +72,7 @@ CLI, Rust API и MCP-хост используют общие входы, лим
 | `validate` | Проверка разбора без вёрстки | `ValidationReport` с `schema_version`, валидностью, форматом и диагностиками |
 | `inspect` | IR, виртуальная модель, шрифты и диагностики | `Inspection` с `schema_version` и необязательным фильтром |
 | `measure` | Inline-метрики вёрстки без отрисовки | `Measurements` в `em` с `baseline`, `ink_bounds`, `layout_fingerprint` и необязательным пиксельным payload-ом |
+| `fragments` | Разбиваемые inline-фрагменты для paragraph-движка хоста | `inline-fragments/1` с фрагментами, промежутками и приоритетами разрывов |
 | `render` | Векторные, растровые и семантические артефакты | Метрики, диагностики и метаданные артефактов |
 | `hash` | Детерминированный fingerprint артефакта | Одна запись `Artifact` с SHA-256 |
 | `verify` | Проверка файла или корпуса | Отчёт по формулам, ошибкам и детерминизму |
@@ -78,7 +80,7 @@ CLI, Rust API и MCP-хост используют общие входы, лим
 CLI также предоставляет `export`, который пишет детерминированный текст TeX, UnicodeMath или OMML для разобранного входа и возвращает `text`, `format` и `losses` в той же обёртке.
 Команда `speech` возвращает базовый английский текст в обычном режиме и `{ text, document }` с провалидированным планом `speech/1` в режиме `--json`.
 
-`parse`, `validate`, `inspect`, `measure`, `hash` и `verify` принимают `--input-file` или позиционный вход там, где это применимо.
+`parse`, `validate`, `inspect`, `measure`, `fragments`, `hash` и `verify` принимают `--input-file` или позиционный вход там, где это применимо.
 Все операции по умолчанию используют `tex`.
 Выбор входного формата использует `--format` со значениями `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` или явный `auto`.
 `auto` запускается только при явном выборе и никогда не перекрывает явный формат.
@@ -172,6 +174,7 @@ CLI принимает `--profile <default|untrusted>` до индивидуал
 | Отчёт о шрифтах | [`fonts-1.json`](/mathwright/docs/reference/schemas/fonts-1.json) | `fonts/1` |
 | Draw commands | [`draw-commands-1.json`](/mathwright/docs/reference/schemas/draw-commands-1.json) | `draw-commands/1` |
 | Speech plan | [`speech-1.json`](/mathwright/docs/reference/schemas/speech-1.json) | `speech/1` |
+| Inline fragments | [`inline-fragments-1.json`](/mathwright/docs/reference/schemas/inline-fragments-1.json) | `inline-fragments/1` |
 
 Версии схем независимы от версии пакета.
 Суффикс `/N` покрывает форму и смысл полей.
@@ -183,7 +186,7 @@ Wire-поля используют snake_case.
 
 `mathwright-mcp` это тонкий stdio MCP-хост поверх тех же операций и конверта ответа.
 Он владеет только фреймингом JSON-RPC, схемами инструментов и ограничением путей.
-Он предоставляет `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` и `verify`.
+Он предоставляет `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `fragments`, `render`, `hash` и `verify`.
 Каждый инструмент возвращает один JSON payload `agent-response/1` в текстовом содержимом MCP и ставит MCP `isError` из `ok`.
 Хост не держит постоянного состояния движка между вызовами и не обращается к сети.
 Файловые аргументы разрешаются только внутри `MATHWRIGHT_MCP_ROOT`, или внутри текущей рабочей директории, когда эта переменная не задана. Пути вне этого корня отклоняются.

@@ -137,6 +137,16 @@ mathwright measure [OPTIONS] [INPUT]
 Результат содержит `schema_version`, явные `units: "em"`, ширину, подъём, спуск, высоту, `baseline`, `ink_bounds` и `layout_fingerprint`.
 С `--size <SIZE>` результат также содержит `pixels` с `units: "px"`, `px_per_em` и масштабированной геометрией.
 
+## `fragments`
+
+```text
+mathwright fragments [OPTIONS] [INPUT]
+```
+
+Возвращает JSON `inline-fragments/1` с самодостаточными разбиваемыми фрагментами корневого row, их локальными метриками и путями, промежутками и приоритетами разрывов.
+Операция отклоняет флаги display-переноса, потому что фрагменты не зависят от display-переноса.
+Тот же результат доступен в Rust, C ABI, C++, JVM, Android, Apple, WASM, Node и OHOS.
+
 ## `export`
 
 ```text

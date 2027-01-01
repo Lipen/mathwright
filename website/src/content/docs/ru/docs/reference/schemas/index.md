@@ -17,6 +17,7 @@ description: "Схемы в этом каталоге описывают каж�
 | [`fonts-1.json`](/mathwright/docs/reference/schemas/fonts-1.json) | `fonts/1` | Отчёт интроспекции шрифтов с ролями, метриками, покрытием и текстовой цепочкой fallback |
 | [`draw-commands-1.json`](/mathwright/docs/reference/schemas/draw-commands-1.json) | `draw-commands/1` | Векторные draw commands с единицами, режимом paint и точностью |
 | [`speech-1.json`](/mathwright/docs/reference/schemas/speech-1.json) | `speech/1` | Нейтральный speech-план из Math IR с ролями, связями с исходником и нормализованными конструкциями |
+| [`inline-fragments-1.json`](/mathwright/docs/reference/schemas/inline-fragments-1.json) | `inline-fragments/1` | Разбиваемые inline-фрагменты формул с метриками, path-данными, промежутками и приоритетами разрывов |
 
 Версии схем независимы от версии пакета.
 Суффикс `/N` покрывает форму и смысл полей.

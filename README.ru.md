@@ -125,7 +125,7 @@ Mathwright отвечает за формульный слой.
 [Откройте Playground](https://lipen.github.io/mathwright/ru/playground/), чтобы запустить WASM-движок без установки.
 Редактируйте TeX, Typst math, MathML, UnicodeMath, AsciiMath, OMML или AST JSON с подсветкой синтаксиса, смотрите Math IR, Scene, метрики, предупреждения и команды Canvas, а также экспортируйте SVG, PNG, PDF или MathML.
 
-Десять живых демо показывают публичный веб-компонент в настоящих страницах:
+Одиннадцать живых демо показывают публичный веб-компонент и API фрагментов в настоящих страницах:
 
 - [Научная заметка](https://lipen.github.io/mathwright/ru/demos/article/) заранее рендерит формулы в декларативном shadow DOM и гидрируется без первого запроса WASM или шрифта.
 - [Галерея формул](https://lipen.github.io/mathwright/ru/demos/formulas/) переключает запись формулы на лету, сохраняя вёрстку.
@@ -137,6 +137,7 @@ Mathwright отвечает за формульный слой.
 - [MathML рядом с рендером](https://lipen.github.io/mathwright/ru/demos/mathml/) сравнивает детерминированный SVG с нативным MathML браузера и отдаёт копируемый MathML Core.
 - [Одна формула, много форматов](https://lipen.github.io/mathwright/ru/demos/formats/) экспортирует один TeX-исходник в канонический TeX, UnicodeMath, OMML и MathML и показывает все потери и предупреждения.
 - [Переполнение display-формулы](https://lipen.github.io/mathwright/ru/demos/overflow/) сравнивает горизонтальную прокрутку, масштабирование и перенос строк широкой формулы в колонке изменяемой ширины.
+- [Разбиваемые inline-фрагменты](https://lipen.github.io/mathwright/ru/demos/inline-fragments/) передают длинную inline-формулу небольшому paragraph-движку хоста как фрагменты, промежутки и приоритеты разрывов.
 
 [Примеры кода](https://lipen.github.io/mathwright/ru/docs/examples/) сопоставляют операции для CLI, Rust, C ABI, WASM, Node.js и OpenHarmony.
 
@@ -254,6 +255,7 @@ await formula.finishStreaming();
 ### Экспорт и релизы
 
 - WASM, Node и OHOS предоставляют `exportText` для канонического TeX, UnicodeMath и OMML.
+- Rust, C ABI, C++, JVM, Android, Apple, WASM, Node, OHOS и CLI предоставляют `inlineFragments` для самодостаточных разбиваемых inline-фрагментов с промежутками и приоритетами разрывов.
 - CLI, Node, OHOS, C ABI, C++, JVM, Android и Apple отдают план `speech/1` с базовым английским текстом.
 - Кастомные фронтенды и рендереры подключаются на этапе компиляции через `NamedFrontend` и `RenderBackend`.
 - Готовые архивы shared-библиотек C и C++ для Linux x64/arm64, Windows x64, macOS x64/arm64 и OpenHarmony arm64/x64 публикуются в [GitHub Releases](https://github.com/Lipen/mathwright/releases).
@@ -270,6 +272,7 @@ await formula.finishStreaming();
 | MathML Core | Доступность и семантический поиск | Presentation MathML, сериализованный напрямую из Math IR |
 | Speech plan | Screen reader и доступные превью | Нейтральное дерево `speech/1` из Math IR и опциональный базовый English-рендерер |
 | Текстовый экспорт | Копирование как TeX, диффы, уравнения Office и сценарии агентов | Детерминированный экспорт в TeX, UnicodeMath или OMML с явными записями потерь |
+| Inline-фрагменты | Укладка абзаца на стороне хоста | Самодостаточные пути, метрики, промежутки и приоритеты разрывов в `inline-fragments/1` |
 
 Mathwright верстает одну формулу за раз.
 Опциональный `wrap-width` вместе с `display` переносит корневой display-row по верхнеуровневым отношениям, бинарным операторам и явным пробелам; `wrap-align` выбирает центрирование или выравнивание строк по левому краю, а каждый хост выставляет эти опции как `wrapWidth`/`wrapAlign`, `wrap_width`/`wrap_align` или `WrapOptions`.

@@ -137,6 +137,16 @@ Measures inline layout geometry without rendering.
 The result contains `schema_version`, explicit `units: "em"`, width, ascent, descent, height, `baseline`, `ink_bounds` and `layout_fingerprint`.
 With `--size <SIZE>` the result also contains `pixels` with `units: "px"`, `px_per_em` and scaled geometry.
 
+## `fragments`
+
+```text
+mathwright fragments [OPTIONS] [INPUT]
+```
+
+Returns `inline-fragments/1` JSON with self-contained breakable fragments of the root row, their local metrics and paths, inter-fragment gaps and break priorities.
+The operation rejects display wrap flags because fragments are independent of display wrapping.
+The same result is available in Rust, C ABI, C++, JVM, Android, Apple, WASM, Node and OHOS.
+
 ## `export`
 
 ```text

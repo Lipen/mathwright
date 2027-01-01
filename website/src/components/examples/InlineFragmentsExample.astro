@@ -1,0 +1,425 @@
+---
+interface Props {
+  locale: "en" | "ru";
+}
+
+const { locale } = Astro.props;
+const ru = locale === "ru";
+const formulaTex = String.raw`\frac{\alpha+\beta}{\gamma+\delta}+\epsilon+\zeta+\eta+\theta=\iota+\kappa+\lambda+\mu+\nu+\xi+o+\pi+\rho+\sigma+\tau+\upsilon+\phi+\chi+\psi+\omega`;
+
+const copy = ru
+  ? {
+      kicker: "Живой пример · 11",
+      title: "Формула, которую ломает движок абзаца",
+      lead: "Mathwright отдаёт самодостаточные inline-фрагменты, промежутки и приоритеты разрывов. Строки выбирает сам хост: ниже маленький paragraph-движок раскладывает формулу в колонке изменяемой ширины.",
+      controls: "Фрагменты",
+      controlsTag: "Ширина и правило разрыва",
+      policyLabel: "Правило хоста",
+      policyPriority: "Только priority",
+      policyGood: "Good и priority",
+      policyAllowed: "Любой разрешённый",
+      width: "Ширина колонки",
+      presetsLabel: "Готовые ширины",
+      presets: [
+        { width: 280, label: "Узко" },
+        { width: 420, label: "Колонка" },
+        { width: 600, label: "Широко" },
+      ],
+      codeLabel: "API",
+      note: "Mathwright не укладывает абзац и не знает ширину. Он возвращает фрагменты, промежутки и приоритеты; хост сам решает, где поставить перенос, убирает промежуток на границе строки и выравнивает baseline.",
+      preview: "Предпросмотр",
+      column: "Колонка",
+      loading: "Загружаем фрагменты…",
+      ready: "Фрагменты готовы",
+      statusError: "Не удалось загрузить WASM-движок",
+      fragments: "Фрагментов",
+      breaks: "Точек разрыва",
+      lines: "Строк у хоста",
+      dropped: "Убранных промежутков",
+      summary: "Ширина колонки {width} px. Хост разбил формулу на {lines} строк и убрал {dropped} межстрочных промежутков.",
+    }
+  : {
+      kicker: "Live example · 11",
+      title: "A formula a paragraph engine can break",
+      lead: "Mathwright returns self-contained inline fragments, gaps and break priorities. The host chooses lines: below, a small paragraph engine lays the formula out in a column of adjustable width.",
+      controls: "Fragments",
+      controlsTag: "Width and host break policy",
+      policyLabel: "Host policy",
+      policyPriority: "Priority only",
+      policyGood: "Good and priority",
+      policyAllowed: "Any allowed",
+      width: "Column width",
+      presetsLabel: "Width presets",
+      presets: [
+        { width: 280, label: "Narrow" },
+        { width: 420, label: "Column" },
+        { width: 600, label: "Wide" },
+      ],
+      codeLabel: "API",
+      note: "Mathwright does not lay out paragraphs and does not know the column width. It returns fragments, gaps and priorities; the host chooses breaks, drops the gap at a line boundary and aligns baselines.",
+      preview: "Preview",
+      column: "Column",
+      loading: "Loading fragments…",
+      ready: "Fragments ready",
+      statusError: "Could not load the WASM engine",
+      fragments: "Fragments",
+      breaks: "Break points",
+      lines: "Host lines",
+      dropped: "Dropped gaps",
+      summary: "Column width {width} px. The host split the formula into {lines} lines and dropped {dropped} line-boundary gaps.",
+    };
+---
+
+<section class="ex-hero ex-hero--compact ex-overflow-hero">
+  <div class="ex-shell">
+    <p class="ex-kicker">{copy.kicker}</p>
+    <h1 class="ex-title ex-title--article">{copy.title}</h1>
+    <p class="ex-lead">{copy.lead}</p>
+  </div>
+</section>
+
+<section class="ex-section ex-overflow-section">
+  <div class="ex-shell">
+    <div class="ex-overflow-grid" id="inline-fragments-root" data-state="loading">
+      <div class="ex-controls-card">
+        <div class="ex-card-title">
+          <h2>{copy.controls}</h2>
+          <span>{copy.controlsTag}</span>
+        </div>
+        <div class="ex-overflow-modes" role="group" aria-label={copy.policyLabel}>
+          <button type="button" class="ex-chip" data-fragments-policy="priority" aria-pressed="false">
+            {copy.policyPriority}
+          </button>
+          <button type="button" class="ex-chip" data-fragments-policy="good" aria-pressed="false">
+            {copy.policyGood}
+          </button>
+          <button type="button" class="ex-chip" data-fragments-policy="allowed" aria-pressed="true">
+            {copy.policyAllowed}
+          </button>
+        </div>
+        <div class="ex-slider">
+          <div class="ex-slider__top">
+            <label for="fragments-width">{copy.width}</label>
+            <output id="fragments-width-value" for="fragments-width">420 px</output>
+          </div>
+          <input id="fragments-width" type="range" min="240" max="680" step="20" value="420" />
+        </div>
+        <div class="ex-presets" role="group" aria-label={copy.presetsLabel}>
+          {
+            copy.presets.map((preset) => (
+              <button
+                type="button"
+                class="ex-chip"
+                data-fragments-width={preset.width}
+                aria-pressed={preset.width === 420 ? "true" : "false"}
+              >
+                {preset.label}
+              </button>
+            ))
+          }
+        </div>
+        <pre class="ex-snippet ex-overflow-snippet"><code id="fragments-snippet">const fragments = engine.inlineFragments(source);</code></pre>
+        <p class="ex-controls-note">{copy.note}</p>
+      </div>
+
+      <div class="ex-result-card ex-overflow-card">
+        <div class="ex-card-title">
+          <h2>{copy.preview}</h2>
+          <span id="fragments-status">{copy.loading}</span>
+        </div>
+        <div class="ex-overflow-stage">
+          <div class="ex-overflow-frame" id="fragments-frame">
+            <div class="ex-overflow-frame__top">
+              <span>{copy.column}</span>
+              <span id="fragments-frame-width">420 px</span>
+            </div>
+            <div class="ex-overflow-frame__body">
+              <div id="fragments-lines" class="ex-inline-lines" aria-label="Inline formula fragments"></div>
+            </div>
+          </div>
+        </div>
+        <dl class="ex-overflow-stats">
+          <div>
+            <dt>{copy.fragments}</dt>
+            <dd id="fragments-count">—</dd>
+          </div>
+          <div>
+            <dt>{copy.breaks}</dt>
+            <dd id="fragments-breaks">—</dd>
+          </div>
+          <div>
+            <dt>{copy.lines}</dt>
+            <dd id="fragments-lines-count">—</dd>
+          </div>
+          <div>
+            <dt>{copy.dropped}</dt>
+            <dd id="fragments-dropped">—</dd>
+          </div>
+        </dl>
+        <p class="ex-overflow-summary" id="fragments-summary" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script is:inline type="application/json" id="inline-fragments-data" set:html={JSON.stringify({ formulaTex, copy })}></script>
+
+<script>
+  interface FragmentPath {
+    d: string;
+    fill?: string;
+    stroke?: string;
+    stroke_width?: number;
+  }
+  interface Fragment {
+    index: number;
+    span?: { start: number; end: number };
+    width: number;
+    ascent: number;
+    descent: number;
+    baseline: number;
+    paths: FragmentPath[];
+  }
+  interface Gap {
+    after: number;
+    width: number;
+    break_before: "forbidden" | "allowed" | "good" | "priority";
+  }
+  interface FragmentsResult {
+    schema_version: string;
+    units: "em";
+    paint: "theme";
+    width: number;
+    ascent: number;
+    descent: number;
+    fragments: Fragment[];
+    gaps: Gap[];
+    warnings: unknown[];
+  }
+  interface FragmentsEngine {
+    registerFont(name: string, bytes: Uint8Array): number;
+    inlineFragments(input: string, format?: string, opts?: Record<string, unknown>): FragmentsResult;
+  }
+  interface WasmModule {
+    default: () => Promise<unknown>;
+    MathwrightEngine: new () => FragmentsEngine;
+  }
+
+  const dataNode = document.querySelector<HTMLElement>("#inline-fragments-data");
+  const data = JSON.parse(dataNode?.textContent ?? "{}") as { formulaTex: string; copy: Record<string, string> };
+  const formulaSource = data.formulaTex ?? "";
+  const labels = data.copy ?? {};
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const PX_PER_EM = 22;
+  const root = document.querySelector<HTMLElement>("#inline-fragments-root");
+  const linesRoot = document.querySelector<HTMLElement>("#fragments-lines");
+  const frame = document.querySelector<HTMLElement>("#fragments-frame");
+  const widthInput = document.querySelector<HTMLInputElement>("#fragments-width");
+  const widthOutput = document.querySelector<HTMLOutputElement>("#fragments-width-value");
+  const frameWidth = document.querySelector<HTMLElement>("#fragments-frame-width");
+  const status = document.querySelector<HTMLElement>("#fragments-status");
+  const summary = document.querySelector<HTMLElement>("#fragments-summary");
+  const countOutput = document.querySelector<HTMLElement>("#fragments-count");
+  const breaksOutput = document.querySelector<HTMLElement>("#fragments-breaks");
+  const linesOutput = document.querySelector<HTMLElement>("#fragments-lines-count");
+  const droppedOutput = document.querySelector<HTMLElement>("#fragments-dropped");
+  const policyButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-fragments-policy]"));
+  const widthButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-fragments-width]"));
+
+  const allowedByPolicy = (gap: Gap, policy: string): boolean => {
+    if (gap.break_before === "forbidden") return false;
+    if (policy === "priority") return gap.break_before === "priority";
+    if (policy === "good") return gap.break_before === "priority" || gap.break_before === "good";
+    return true;
+  };
+
+  const layoutLines = (
+    fragments: Fragment[],
+    gaps: Gap[],
+    maxWidthPx: number,
+    policy: string,
+  ): { lines: number[][]; dropped: number } => {
+    const n = fragments.length;
+    if (n === 0) return { lines: [], dropped: 0 };
+    const widths = fragments.map((fragment) => fragment.width * PX_PER_EM);
+    const gapWidths = gaps.map((gap) => gap.width * PX_PER_EM);
+    const prefixFragment = [0];
+    for (let i = 0; i < n; i += 1) prefixFragment.push(prefixFragment[i] + widths[i]);
+    const prefixGap = [0];
+    for (let i = 0; i < n - 1; i += 1) prefixGap.push(prefixGap[i] + gapWidths[i]);
+    const widthOf = (start: number, end: number): number => {
+      if (end <= start) return 0;
+      const gapsInRange = end > start + 1 ? prefixGap[end - 1] - prefixGap[start] : 0;
+      return prefixFragment[end] - prefixFragment[start] + gapsInRange;
+    };
+    const lines: number[][] = [];
+    let start = 0;
+    while (start < n) {
+      let end = start + 1;
+      while (end < n && widthOf(start, end + 1) <= maxWidthPx) end += 1;
+      if (end >= n) {
+        lines.push(Array.from({ length: n - start }, (_, i) => start + i));
+        break;
+      }
+      let next = -1;
+      for (let candidate = end; candidate > start; candidate -= 1) {
+        const gap = gaps[candidate - 1];
+        if (gap && allowedByPolicy(gap, policy)) {
+          next = candidate;
+          break;
+        }
+      }
+      if (next < 0) {
+        for (let candidate = end + 1; candidate <= n; candidate += 1) {
+          const gap = gaps[candidate - 1];
+          if (gap && allowedByPolicy(gap, policy)) {
+            next = candidate;
+            break;
+          }
+        }
+      }
+      if (next < 0) next = n;
+      lines.push(Array.from({ length: next - start }, (_, i) => start + i));
+      start = next;
+    }
+    const dropped = Math.max(0, lines.length - 1);
+    return { lines, dropped };
+  };
+
+  const appendSvg = (parent: HTMLElement, fragment: Fragment, widthPx: number): void => {
+    const heightPx = Math.max(1, (fragment.ascent + fragment.descent) * PX_PER_EM);
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", `0 0 ${Math.max(fragment.width, 0.0001)} ${Math.max(fragment.ascent + fragment.descent, 0.0001)}`);
+    svg.setAttribute("width", String(Math.max(widthPx, 0.0001)));
+    svg.setAttribute("height", String(heightPx));
+    svg.setAttribute("overflow", "visible");
+    svg.setAttribute("aria-hidden", "true");
+    for (const path of fragment.paths) {
+      const node = document.createElementNS(SVG_NS, "path");
+      node.setAttribute("d", path.d);
+      if (path.fill) node.setAttribute("fill", path.fill);
+      else node.setAttribute("fill", "none");
+      if (path.stroke) {
+        node.setAttribute("stroke", path.stroke);
+        node.setAttribute("stroke-width", String(path.stroke_width ?? 0));
+        node.setAttribute("stroke-linecap", "round");
+        node.setAttribute("stroke-linejoin", "round");
+      }
+      svg.append(node);
+    }
+    parent.append(svg);
+  };
+
+  const renderLines = (result: FragmentsResult, lines: number[][], dropped: number, widthPx: number): void => {
+    if (!linesRoot) return;
+    linesRoot.replaceChildren();
+    for (const indices of lines) {
+      const line = document.createElement("div");
+      line.className = "ex-inline-line";
+      const lineAscent = Math.max(...indices.map((index) => result.fragments[index].ascent), 0);
+      for (let position = 0; position < indices.length; position += 1) {
+        const index = indices[position];
+        const fragment = result.fragments[index];
+        const item = document.createElement("div");
+        item.className = "ex-inline-fragment";
+        item.dataset.fragmentIndex = String(fragment.index);
+        const gap = position > 0 ? result.gaps[index - 1] : null;
+        if (position === 0 && index > 0 && result.gaps[index - 1]) {
+          item.dataset.lineStartGap = result.gaps[index - 1].break_before;
+        }
+        const marginLeft = gap ? gap.width * PX_PER_EM : 0;
+        const marginTop = (lineAscent - fragment.ascent) * PX_PER_EM;
+        item.style.marginLeft = `${marginLeft}px`;
+        item.style.marginTop = `${marginTop}px`;
+        item.style.width = `${Math.max(fragment.width * PX_PER_EM, 0.05)}px`;
+        item.style.height = `${Math.max((fragment.ascent + fragment.descent) * PX_PER_EM, 1)}px`;
+        appendSvg(item, fragment, fragment.width * PX_PER_EM);
+        line.append(item);
+      }
+      linesRoot.append(line);
+    }
+    if (countOutput) countOutput.textContent = String(result.fragments.length);
+    if (breaksOutput) breaksOutput.textContent = String(result.gaps.filter((gap) => gap.break_before !== "forbidden").length);
+    if (linesOutput) linesOutput.textContent = String(lines.length);
+    if (droppedOutput) droppedOutput.textContent = String(dropped);
+    if (summary) {
+      summary.textContent = (labels.summary ?? "")
+        .replace("{width}", String(Math.round(widthPx)))
+        .replace("{lines}", String(lines.length))
+        .replace("{dropped}", String(dropped));
+    }
+  };
+
+  if (root && linesRoot && widthInput && frame && status) {
+    const baseRaw = import.meta.env.BASE_URL;
+    const base = baseRaw.endsWith("/") ? baseRaw : `${baseRaw}/`;
+    let result: FragmentsResult | null = null;
+    let policy = "allowed";
+    let targetWidth = 420;
+
+    const redraw = (): void => {
+      if (!result) return;
+      const contentWidthPx = Math.max(80, linesRoot.clientWidth);
+      if (frameWidth) frameWidth.textContent = `${Math.round(contentWidthPx)} px`;
+      const layout = layoutLines(result.fragments, result.gaps, contentWidthPx, policy);
+      renderLines(result, layout.lines, layout.dropped, contentWidthPx);
+    };
+
+    const setWidth = (width: number): void => {
+      targetWidth = Math.max(240, Math.min(680, Math.round(width)));
+      widthInput.value = String(targetWidth);
+      if (widthOutput) widthOutput.textContent = `${targetWidth} px`;
+      frame.style.setProperty("--overflow-width", `${targetWidth}px`);
+      for (const button of widthButtons) {
+        button.setAttribute("aria-pressed", String(Number(button.dataset.fragmentsWidth) === targetWidth));
+      }
+      requestAnimationFrame(() => {
+        if (!result && frameWidth) frameWidth.textContent = `${targetWidth} px`;
+        redraw();
+      });
+    };
+
+    const setPolicy = (next: string): void => {
+      policy = next;
+      for (const button of policyButtons) {
+        button.setAttribute("aria-pressed", String(button.dataset.fragmentsPolicy === policy));
+      }
+      redraw();
+    };
+
+    for (const button of widthButtons) {
+      button.addEventListener("click", () => setWidth(Number(button.dataset.fragmentsWidth ?? 420)));
+    }
+    widthInput.addEventListener("input", () => setWidth(Number(widthInput.value)));
+    for (const button of policyButtons) {
+      button.addEventListener("click", () => setPolicy(button.dataset.fragmentsPolicy ?? "allowed"));
+    }
+    setPolicy("allowed");
+    setWidth(420);
+
+    (async () => {
+      try {
+        const wasm = (await import(
+          /* @vite-ignore */ `${base}playground/pkg/slim/mathwright_wasm.js`
+        )) as WasmModule;
+        await wasm.default();
+        const engine = new wasm.MathwrightEngine();
+        const fontResponse = await fetch(`${base}playground/fonts/latinmodern-math.otf`);
+        if (!fontResponse.ok) throw new Error(`font HTTP ${fontResponse.status}`);
+        const fontBytes = new Uint8Array(await fontResponse.arrayBuffer());
+        engine.registerFont("latinmodern-math.otf", fontBytes);
+        result = engine.inlineFragments(formulaSource, "tex");
+        status.textContent = labels.ready ?? "";
+        root.setAttribute("data-state", "ready");
+        requestAnimationFrame(redraw);
+      } catch (error) {
+        console.error("Inline fragments demo failed", error);
+        status.textContent = labels.statusError ?? "";
+        root.setAttribute("data-state", "error");
+      }
+    })();
+
+    const observer = new ResizeObserver(() => redraw());
+    observer.observe(linesRoot);
+  }
+</script>
