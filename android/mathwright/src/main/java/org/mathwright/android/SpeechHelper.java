@@ -8,8 +8,10 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -84,6 +86,7 @@ public final class SpeechHelper implements AutoCloseable {
     private float speechRate = 1.0f;
     private String selectedVoice;
     private List<VoiceInfo> voiceCache;
+    private Map<String, android.speech.tts.Voice> voiceLookup;
     private SpeechResult pending;
     private Listener pendingListener;
     private Listener activeListener;
@@ -194,13 +197,14 @@ public final class SpeechHelper implements AutoCloseable {
             }
             active = tts;
         }
-        List<VoiceInfo> result = loadVoices(active);
+        VoiceData loaded = loadVoices(active);
         synchronized (this) {
             if (tts == active && ready && !closed && voiceCache == null) {
-                voiceCache = List.copyOf(result);
+                voiceCache = List.copyOf(loaded.voices);
+                voiceLookup = loaded.lookup;
             }
         }
-        return result;
+        return loaded.voices;
     }
 
     /** Clears the cached voice list and reloads voices from the active engine. */
@@ -211,42 +215,57 @@ public final class SpeechHelper implements AutoCloseable {
                 return List.of();
             }
             voiceCache = null;
+            voiceLookup = null;
             active = tts;
         }
-        List<VoiceInfo> result = loadVoices(active);
+        VoiceData loaded = loadVoices(active);
         synchronized (this) {
             if (tts == active && ready && !closed) {
-                voiceCache = List.copyOf(result);
+                voiceCache = List.copyOf(loaded.voices);
+                voiceLookup = loaded.lookup;
             }
         }
-        return result;
+        return loaded.voices;
     }
 
-    private static List<VoiceInfo> loadVoices(TextToSpeech active) {
+    private static final class VoiceData {
+        final List<VoiceInfo> voices;
+        final Map<String, android.speech.tts.Voice> lookup;
+
+        VoiceData(List<VoiceInfo> voices, Map<String, android.speech.tts.Voice> lookup) {
+            this.voices = voices;
+            this.lookup = lookup;
+        }
+    }
+
+    private static VoiceData loadVoices(TextToSpeech active) {
         java.util.Set<android.speech.tts.Voice> voices;
         try {
             voices = active.getVoices();
         } catch (RuntimeException exception) {
-            return List.of();
+            return new VoiceData(List.of(), Map.of());
         }
         if (voices == null) {
-            return List.of();
+            return new VoiceData(List.of(), Map.of());
         }
         List<VoiceInfo> result = new ArrayList<>();
+        Map<String, android.speech.tts.Voice> lookup = new HashMap<>();
         for (android.speech.tts.Voice voice : voices) {
             if (voice == null) {
                 continue;
             }
             Locale voiceLocale = voice.getLocale();
+            String name = voice.getName();
+            lookup.put(name, voice);
             result.add(new VoiceInfo(
-                    voice.getName(),
+                    name,
                     voiceLocale == null ? "" : voiceLocale.toLanguageTag(),
                     voice.getQuality(),
                     voice.getLatency(),
                     voice.isNetworkConnectionRequired()));
         }
         result.sort(Comparator.comparing(VoiceInfo::locale).thenComparing(VoiceInfo::name));
-        return result;
+        return new VoiceData(result, Map.copyOf(lookup));
     }
 
     /**
@@ -270,15 +289,20 @@ public final class SpeechHelper implements AutoCloseable {
         if (voiceName == null) {
             return applyLanguage();
         }
-        var voices = tts.getVoices();
-        if (voices == null) {
-            return false;
-        }
-        android.speech.tts.Voice match = null;
-        for (android.speech.tts.Voice voice : voices) {
-            if (voice != null && voiceName.equals(voice.getName())) {
-                match = voice;
-                break;
+        android.speech.tts.Voice match;
+        if (voiceLookup != null) {
+            match = voiceLookup.get(voiceName);
+        } else {
+            var voices = tts.getVoices();
+            if (voices == null) {
+                return false;
+            }
+            match = null;
+            for (android.speech.tts.Voice voice : voices) {
+                if (voice != null && voiceName.equals(voice.getName())) {
+                    match = voice;
+                    break;
+                }
             }
         }
         if (match == null) {

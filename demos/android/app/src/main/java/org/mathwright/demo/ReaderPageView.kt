@@ -66,6 +66,12 @@ import org.mathwright.android.compose.MathBlock
 import org.mathwright.android.compose.MathText
 import org.mathwright.android.compose.MathTextPart
 
+private enum class ReaderSheet {
+    None,
+    Player,
+    Settings,
+}
+
 private data class ReaderBlock(
     val parts: List<MathTextPart>? = null,
     val displaySource: String? = null,
@@ -200,8 +206,7 @@ private fun ReaderScreen(engine: MathwrightEngine) {
     var error by remember { mutableStateOf<String?>(null) }
     var speedIndex by remember { mutableIntStateOf(1) }
     var showSpoken by remember { mutableStateOf(false) }
-    var playerOpen by remember { mutableStateOf(false) }
-    var settingsOpen by remember { mutableStateOf(false) }
+    var sheet by remember { mutableStateOf(ReaderSheet.None) }
     var voices by remember { mutableStateOf(emptyList<SpeechHelper.VoiceInfo>()) }
     var voicesLoading by remember { mutableStateOf(false) }
     var voiceRefreshKey by remember { mutableIntStateOf(0) }
@@ -215,8 +220,8 @@ private fun ReaderScreen(engine: MathwrightEngine) {
     LaunchedEffect(speedIndex) {
         speech.setSpeechRate(READER_SPEEDS[speedIndex])
     }
-    LaunchedEffect(settingsOpen, voiceRefreshKey) {
-        if (!settingsOpen) return@LaunchedEffect
+    LaunchedEffect(sheet, voiceRefreshKey) {
+        if (sheet != ReaderSheet.Settings) return@LaunchedEffect
         if (voices.isNotEmpty()) return@LaunchedEffect
         voicesLoading = true
         repeat(40) {
@@ -346,7 +351,7 @@ private fun ReaderScreen(engine: MathwrightEngine) {
                 Spacer(Modifier.weight(1f))
                 ReaderListenButton(
                     playing = playing,
-                    onClick = { playerOpen = true },
+                    onClick = { sheet = ReaderSheet.Player },
                 )
             }
             Spacer(Modifier.height(8.dp))
@@ -409,79 +414,66 @@ private fun ReaderScreen(engine: MathwrightEngine) {
         }
     }
 
-    if (playerOpen) {
+    if (sheet != ReaderSheet.None) {
         ModalBottomSheet(
-            onDismissRequest = { playerOpen = false },
+            onDismissRequest = { sheet = ReaderSheet.None },
             containerColor = Card,
             shape = RectangleShape,
         ) {
-            ReaderPlayerPanel(
-                blocks = blocks,
-                currentIndex = currentIndex,
-                playing = playing,
-                status = status,
-                error = error,
-                speedIndex = speedIndex,
-                showSpoken = showSpoken,
-                onPlayPause = { togglePlayback() },
-                onStop = { stopPlayback() },
-                onPrevious = {
-                    if (currentIndex > 0) selectPassage(currentIndex - 1)
-                },
-                onNext = {
-                    if (currentIndex < blocks.lastIndex) selectPassage(currentIndex + 1)
-                },
-                onCycleSpeed = {
-                    val next = (speedIndex + 1) % READER_SPEEDS.size
-                    speedIndex = next
-                    speech.setSpeechRate(READER_SPEEDS[next])
-                    restartPlayback()
-                },
-                onToggleSpoken = { showSpoken = !showSpoken },
-                onOpenSettings = {
-                    playerOpen = false
-                    settingsOpen = true
-                },
-            )
-        }
-    }
-
-    if (settingsOpen) {
-        val closeSettings = {
-            settingsOpen = false
-            playerOpen = true
-        }
-        ModalBottomSheet(
-            onDismissRequest = closeSettings,
-            containerColor = Card,
-            shape = RectangleShape,
-        ) {
-            ReaderSettingsPanel(
-                speedIndex = speedIndex,
-                selectedVoice = selectedVoice,
-                voices = voices,
-                voicesLoading = voicesLoading,
-                speechFailed = speech.isFailed(),
-                onSpeedSelected = { index ->
-                    speedIndex = index
-                    speech.setSpeechRate(READER_SPEEDS[index])
-                    restartPlayback()
-                },
-                onVoiceSelected = { name ->
-                    if (speech.setVoice(name)) {
-                        selectedVoice = name
-                        error = null
+            when (sheet) {
+                ReaderSheet.Player -> ReaderPlayerPanel(
+                    blocks = blocks,
+                    currentIndex = currentIndex,
+                    playing = playing,
+                    status = status,
+                    error = error,
+                    speedIndex = speedIndex,
+                    showSpoken = showSpoken,
+                    onPlayPause = { togglePlayback() },
+                    onStop = { stopPlayback() },
+                    onPrevious = {
+                        if (currentIndex > 0) selectPassage(currentIndex - 1)
+                    },
+                    onNext = {
+                        if (currentIndex < blocks.lastIndex) selectPassage(currentIndex + 1)
+                    },
+                    onCycleSpeed = {
+                        val next = (speedIndex + 1) % READER_SPEEDS.size
+                        speedIndex = next
+                        speech.setSpeechRate(READER_SPEEDS[next])
                         restartPlayback()
-                    } else {
-                        error = "Voice is not available"
-                    }
-                },
-                onRefreshVoices = {
-                    voices = emptyList()
-                    voiceRefreshKey += 1
-                },
-                onDismiss = closeSettings,
-            )
+                    },
+                    onToggleSpoken = { showSpoken = !showSpoken },
+                    onOpenSettings = { sheet = ReaderSheet.Settings },
+                )
+                ReaderSheet.Settings -> ReaderSettingsPanel(
+                    speedIndex = speedIndex,
+                    selectedVoice = selectedVoice,
+                    voices = voices,
+                    voicesLoading = voicesLoading,
+                    speechFailed = speech.isFailed(),
+                    onSpeedSelected = { index ->
+                        speedIndex = index
+                        speech.setSpeechRate(READER_SPEEDS[index])
+                        restartPlayback()
+                    },
+                    onVoiceSelected = { name ->
+                        if (speech.setVoice(name)) {
+                            selectedVoice = name
+                            error = null
+                            restartPlayback()
+                        } else {
+                            error = "Voice is not available"
+                        }
+                    },
+                    onRefreshVoices = {
+                        voices = emptyList()
+                        voiceRefreshKey += 1
+                    },
+                    onDismiss = { sheet = ReaderSheet.Player },
+                )
+                ReaderSheet.None -> Unit
+            }
         }
     }
 
