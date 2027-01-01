@@ -1082,6 +1082,15 @@ fn tool_fragments(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Va
         Ok(preamble) => preamble,
         Err(error) => return host_error_envelope(error),
     };
+    match parse_wrap_options(args) {
+        Ok(None) => {}
+        Ok(Some(_)) => {
+            return invalid_envelope(
+                "fragments does not support wrapWidth or wrapAlign".to_string(),
+            );
+        }
+        Err(message) => return invalid_envelope(message),
+    }
     let request = layout_request_options(
         format,
         display,

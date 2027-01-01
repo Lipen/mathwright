@@ -4,7 +4,8 @@
 use std::sync::Arc;
 
 use mathwright_core::{
-    Engine, InlineBreakPriority, InputFormat, LayoutRequestOptions, RequestOptions, WrapOptions,
+    Engine, InlineBreakPriority, InputFormat, LayoutOptions, LayoutRequestOptions, RequestOptions,
+    WrapOptions,
 };
 use mathwright_font::FontData;
 
@@ -162,6 +163,137 @@ fn empty_formula_produces_empty_geometry() {
     assert_eq!(fragments.descent, 0.0);
     assert_eq!(fragments.fragments.len(), 1);
     assert!(fragments.fragments[0].paths.is_empty());
+}
+
+#[test]
+fn negative_space_stays_in_geometry_without_negative_total_width() {
+    let engine = engine_with_lm();
+    let fragments = request(r"a\!b");
+    assert_eq!(fragments.fragments.len(), 3);
+    assert!(fragments.fragments[1].width < 0.0);
+    let layout = engine
+        .layout_input(br"a\!b", InputFormat::Tex, LayoutOptions::default())
+        .unwrap();
+    assert!((fragments.width - layout.scene.width).abs() < 1e-9);
+    let sequential = fragments.fragments.iter().map(|f| f.width).sum::<f64>()
+        + fragments.gaps.iter().map(|g| g.width).sum::<f64>();
+    assert!((fragments.width - sequential).abs() < 1e-9);
+
+    let only_negative = request(r"\!");
+    assert_eq!(only_negative.width, 0.0);
+    assert!(only_negative.fragments[0].width < 0.0);
+}
+
+#[test]
+fn root_presentation_wrappers_still_split_the_root_row() {
+    let engine = engine_with_lm();
+    for tex in [r"\mathbf{a+b=c}", r"\color{red}{a+b=c}"] {
+        let fragments = engine
+            .layout_inline_fragments_request(
+                tex.as_bytes(),
+                &LayoutRequestOptions::from_request(
+                    RequestOptions::new().with_format(InputFormat::Tex),
+                ),
+            )
+            .unwrap_or_else(|error| panic!("fragments failed for {tex:?}: {error}"));
+        assert_eq!(fragments.fragments.len(), 5, "{tex}");
+        let layout = engine
+            .layout_input(tex.as_bytes(), InputFormat::Tex, LayoutOptions::default())
+            .unwrap();
+        assert!((fragments.width - layout.scene.width).abs() < 1e-9, "{tex}");
+        assert!(
+            (fragments.ascent - layout.scene.ascent).abs() < 1e-9,
+            "{tex}"
+        );
+        assert!(
+            (fragments.descent - layout.scene.descent).abs() < 1e-9,
+            "{tex}"
+        );
+        assert!(
+            fragments
+                .fragments
+                .iter()
+                .all(|fragment| fragment.span.is_some()),
+            "{tex} source spans"
+        );
+        if tex.contains("color") {
+            assert!(
+                fragments
+                    .fragments
+                    .iter()
+                    .flat_map(|fragment| fragment.paths.iter())
+                    .any(|path| path.fill.as_deref() == Some("#ff0000")),
+                "{tex} color"
+            );
+        }
+    }
+}
+
+#[test]
+fn fragments_match_full_layout_geometry_across_tex_corpus() {
+    let engine = engine_with_lm();
+    let directory: std::path::PathBuf = [env!("CARGO_MANIFEST_DIR"), "..", "..", "tests", "corpus"]
+        .iter()
+        .collect();
+    let mut checked = 0usize;
+    for entry in std::fs::read_dir(&directory).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().and_then(|ext| ext.to_str()) != Some("tex") {
+            continue;
+        }
+        let raw = std::fs::read_to_string(&path).unwrap();
+        let (tex, display) = if let Some(rest) = raw.strip_prefix("% inline\n") {
+            (rest.trim(), false)
+        } else if let Some(rest) = raw.strip_prefix("% display\n") {
+            (rest.trim(), true)
+        } else {
+            (raw.trim(), true)
+        };
+        let layout = match engine.layout_input(
+            tex.as_bytes(),
+            InputFormat::Tex,
+            LayoutOptions { display },
+        ) {
+            Ok(layout) => layout,
+            Err(_) => continue,
+        };
+        let request = LayoutRequestOptions::from_request(
+            RequestOptions::new()
+                .with_format(InputFormat::Tex)
+                .with_display(display),
+        );
+        let fragments = engine
+            .layout_inline_fragments_request(tex.as_bytes(), &request)
+            .unwrap_or_else(|error| panic!("fragments failed for {}: {error}", path.display()));
+        assert!(
+            (fragments.width - layout.scene.width).abs() < 1e-9,
+            "{} width {} vs {}",
+            path.display(),
+            fragments.width,
+            layout.scene.width
+        );
+        assert!(
+            (fragments.ascent - layout.scene.ascent).abs() < 1e-9,
+            "{} ascent",
+            path.display()
+        );
+        assert!(
+            (fragments.descent - layout.scene.descent).abs() < 1e-9,
+            "{} descent",
+            path.display()
+        );
+        let sequential = fragments.fragments.iter().map(|f| f.width).sum::<f64>()
+            + fragments.gaps.iter().map(|g| g.width).sum::<f64>();
+        assert!(
+            (fragments.width - sequential.max(0.0)).abs() < 1e-9,
+            "{} sequential width {} vs {}",
+            path.display(),
+            sequential,
+            fragments.width
+        );
+        checked += 1;
+    }
+    assert!(checked >= 200, "expected the corpus, checked {checked}");
 }
 
 #[test]

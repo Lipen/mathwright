@@ -487,3 +487,26 @@ fn mcp_fragments_returns_breakable_inline_fragments() {
     assert_eq!(payload["result"]["fragments"].as_array().unwrap().len(), 5);
     assert_eq!(payload["result"]["gaps"][2]["break_before"], "priority");
 }
+
+#[test]
+fn mcp_fragments_rejects_display_wrap_options() {
+    let messages = vec![tool_call(
+        1,
+        "fragments",
+        json!({ "input": "a+b", "wrapWidth": 8.0 }),
+    )];
+    let responses = run_protocol(&messages);
+    assert_eq!(responses[0]["result"]["isError"], true);
+    let text = responses[0]["result"]["content"][0]["text"]
+        .as_str()
+        .unwrap();
+    let payload: Value = serde_json::from_str(text).unwrap();
+    assert_eq!(payload["ok"], false);
+    assert_eq!(payload["diagnostics"][0]["code"], "invalid_argument");
+    assert!(
+        payload["diagnostics"][0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("wrap")
+    );
+}

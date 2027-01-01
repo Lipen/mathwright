@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use mathwright_font::{Diagnostic, FontSet, MathwrightError};
+use mathwright_font::{Diagnostic, FontSet, MathFontProvider, MathwrightError};
 use mathwright_ir::{MathIrDocument, NodeId, SourceSpan};
 use mathwright_model::BlockId;
 use mathwright_scene::{Color, PathCmd, Scene, SceneItem};
@@ -12,7 +12,9 @@ use crate::canonical::lower_ir_to_blocked_expr;
 use crate::ir::{AtomClass, Expr};
 use crate::limits::Limits;
 
-use super::{Box, Layout, MU_EM, SPACE_CLASS, SPACING_TABLE, class_index, layout_scene, model};
+use super::{
+    Box, BuildCtx, Layout, MU_EM, SPACE_CLASS, SPACING_TABLE, class_index, layout_scene, model,
+};
 
 /// Schema identifier for the inline fragment result.
 pub use mathwright_contract::INLINE_FRAGMENTS_SCHEMA_VERSION;
@@ -40,6 +42,8 @@ pub struct InlineFragment {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub span: Option<SourceSpan>,
     /// Fragment advance width in root `em`.
+    ///
+    /// Usually non-negative, but explicit negative spacing such as `\!` produces a signed width.
     pub width: f64,
     /// Fragment ascent above the shared baseline in root `em`.
     pub ascent: f64,
@@ -88,6 +92,8 @@ pub struct InlineFragments {
     /// Paint convention, always `theme`.
     pub paint: String,
     /// Total advance width when fragments are placed sequentially without breaks.
+    ///
+    /// Clamped to zero when negative spacing would make the complete formula width negative.
     pub width: f64,
     /// Maximum ascent across fragments in root `em`.
     pub ascent: f64,
@@ -126,18 +132,14 @@ pub fn layout_inline_fragments(
         warnings: Vec::new(),
         has_lap: false,
     };
-    let root_ctx = layout.root_ctx(display);
-    let (root_block_id, atoms) = root_row(&expr);
+    let mut ctx = layout.root_ctx(display);
+    let (root_block_id, atoms) = root_row(&expr, layout.provider, &mut ctx);
     if let Some(atoms) = atoms
         && !atoms.is_empty()
         && !atoms
             .iter()
             .any(|atom| matches!(atom.untag(), Expr::Middle { .. }))
     {
-        let mut ctx = root_ctx;
-        if let Some(block_id) = root_block_id {
-            ctx.block_id = Some(block_id);
-        }
         let mut built: Vec<(Box, usize)> = Vec::with_capacity(atoms.len());
         let mut classes = Vec::with_capacity(atoms.len());
         for atom in atoms {
@@ -169,30 +171,87 @@ pub fn layout_inline_fragments(
         }
     }
     let raw = layout_scene(&expr, fonts, limits, display, None)?;
-    let source_span = root_source_span(&expr, document, &block_ids);
+    let source_span = root_source_span(root_block_id, document, &block_ids);
     single_fragment(&raw.scene, raw.warnings, fonts, limits, source_span)
 }
 
-fn root_row(expr: &Expr) -> (Option<BlockId>, Option<&[Expr]>) {
-    match expr {
-        Expr::BlockTag { block_id, body } => match body.as_ref() {
-            Expr::Row { atoms } => (Some(*block_id), Some(atoms.as_slice())),
-            _ => (Some(*block_id), None),
-        },
-        Expr::Row { atoms } => (None, Some(atoms.as_slice())),
-        _ => (None, None),
+fn root_row<'a>(
+    expr: &'a Expr,
+    provider: &mathwright_font::MathFont,
+    ctx: &mut BuildCtx,
+) -> (Option<BlockId>, Option<&'a [Expr]>) {
+    let mut root_block_id = None;
+    let mut current = expr;
+    loop {
+        match current {
+            Expr::BlockTag { block_id, body } => {
+                root_block_id.get_or_insert(*block_id);
+                ctx.block_id = Some(*block_id);
+                current = body;
+            }
+            Expr::FontStyle { body, style } => {
+                ctx.style = Some(*style);
+                current = body;
+            }
+            Expr::Color { color, body } => {
+                ctx.color = Some(*color);
+                current = body;
+            }
+            Expr::SizeMode {
+                body,
+                display,
+                script_level,
+                cramped,
+            } => {
+                ctx.display = *display;
+                ctx.script_level = *script_level;
+                ctx.scale = provider.script_scale(*script_level);
+                ctx.cramped = *cramped;
+                current = body;
+            }
+            Expr::Cramped { body } => {
+                ctx.cramped = true;
+                current = body;
+            }
+            Expr::Scale { body, factor } => {
+                ctx.scale *= *factor;
+                current = body;
+            }
+            Expr::Class { body, .. } => {
+                current = body;
+            }
+            Expr::Row { atoms } => {
+                if atoms.len() == 1 && is_transparent_root_wrapper(&atoms[0]) {
+                    current = &atoms[0];
+                    continue;
+                }
+                return (root_block_id, Some(atoms.as_slice()));
+            }
+            _ => return (root_block_id, None),
+        }
     }
 }
 
+fn is_transparent_root_wrapper(expr: &Expr) -> bool {
+    matches!(
+        expr.untag(),
+        Expr::BlockTag { .. }
+            | Expr::Row { .. }
+            | Expr::FontStyle { .. }
+            | Expr::Color { .. }
+            | Expr::SizeMode { .. }
+            | Expr::Cramped { .. }
+            | Expr::Scale { .. }
+            | Expr::Class { .. }
+    )
+}
+
 fn root_source_span(
-    expr: &Expr,
+    root_block_id: Option<BlockId>,
     document: &MathIrDocument,
     block_ids: &BTreeMap<NodeId, BlockId>,
 ) -> Option<SourceSpan> {
-    let block_id = match expr {
-        Expr::BlockTag { block_id, .. } => Some(*block_id),
-        _ => None,
-    }?;
+    let block_id = root_block_id?;
     let node_id = block_ids
         .iter()
         .find_map(|(node, block)| (*block == block_id).then_some(*node))?;
@@ -252,13 +311,13 @@ fn build_fragments(
                 actual: path_count as u64,
             });
         }
-        total_width += boxed.width.max(0.0);
+        total_width += boxed.width;
         ascent = ascent.max(fragment_ascent);
         descent = descent.max(fragment_descent);
         fragments.push(InlineFragment {
             index: u32::try_from(index).unwrap_or(u32::MAX),
             span: atom_source_span(atom, document, reverse_blocks),
-            width: boxed.width.max(0.0),
+            width: boxed.width,
             ascent: fragment_ascent,
             descent: fragment_descent,
             baseline: fragment_ascent,
@@ -289,7 +348,7 @@ fn build_fragments(
         schema_version: INLINE_FRAGMENTS_SCHEMA_VERSION.to_string(),
         units: "em".to_string(),
         paint: "theme".to_string(),
-        width: total_width,
+        width: total_width.max(0.0),
         ascent,
         descent,
         fragments,

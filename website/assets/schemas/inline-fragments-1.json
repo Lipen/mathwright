@@ -49,7 +49,10 @@
               "end": { "type": "integer", "minimum": 0 }
             }
           },
-          "width": { "type": "number" },
+          "width": {
+            "type": "number",
+            "description": "Advance width in root em; may be negative for explicit negative spacing."
+          },
           "ascent": { "type": "number" },
           "descent": { "type": "number" },
           "baseline": { "type": "number" },

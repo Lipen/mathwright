@@ -9,7 +9,9 @@ Use `inlineFragments` when an inline formula is too long for one line and the ho
 
 Only the root `Row` is split.
 Fractions, radicals, scripts, delimiters, environments, accents and text runs stay atomic, so a single fragment may still be wider than the host line.
+Transparent root style wrappers such as `\mathbf{...}` and `\color{...}{...}` are unwrapped, so the root row still splits.
 The host decides how to handle that overflow.
+Fragment `width` is a signed advance width: explicit negative spacing such as `\!` produces a fragment with a negative width, while the total formula `width` is clamped at zero like ordinary layout.
 
 ## Result shape
 
