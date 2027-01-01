@@ -160,7 +160,7 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 
 `speech(input, options)` returns `{ text, document, warnings }` where `document` is the neutral [`speech/1`](../../reference/schemas/) plan and `text` is basic English reference speech.
 It does not synthesize audio or choose a voice; the host passes the text to `TextToSpeech` or consumes `document` with its own speech engine.
-`speechResult(input, options)` returns the typed `SpeechResult`, and `SpeechHelper` owns one Android `TextToSpeech` instance, queues utterances until initialization completes, applies `setSpeechRate` and reports callbacks on the main thread.
+`speechResult(input, options)` returns the typed `SpeechResult`, and `SpeechHelper` owns one Android `TextToSpeech` instance, queues utterances until initialization completes, lists engine voices through `availableVoices`, selects them with `setVoice`, applies `setSpeechRate` and reports callbacks on the main thread.
 
 `MathwrightEngine` and `MathwrightScene` implement `AutoCloseable`, and repeated `close()` calls are safe.
 Closed engines and scenes reject further use with `IllegalStateException`.
@@ -177,7 +177,7 @@ The public types also include `EngineOptions`, `Limits`, `LimitsProfile`, `Reque
 Formulas are drawn as Compose paths from `draw-commands/1`, so they remain vector-sharp in light, dark and dynamic themes without WebView.
 The base AAR still has no Compose dependency.
 The expanded `demos/android/` app consumes both AARs and is organized around four roles: Gallery presents static rendered specimens, Reader demonstrates selectable inline and display formulas with a Listen button that opens a TextToSpeech reader player sheet and formula actions, Playground is an offline workbench that connects the editor to display and live inline previews, format-aware examples, export settings and formula actions, and About explains the demo and links to the project.
-Long-pressing a Gallery specimen or tapping its Playground icon loads that formula into Playground, while Reader keeps inline and display formulas selectable and adds read-aloud playback with speed control.
+Long-pressing a Gallery specimen or tapping its Playground icon loads that formula into Playground, while Reader keeps inline and display formulas selectable and adds read-aloud playback with passage navigation, speed control and a separate settings sheet for Android TextToSpeech voices.
 Playground defaults to TeX, opens without focusing the editor or raising the keyboard, and replaces an untouched example with the same concept when the input format changes.
 The compact Quick Formula converter is reached from `ACTION_SEND`, `ACTION_PROCESS_TEXT` and the Quick Settings tile, while Playground shares PNG, SVG, TeX, UnicodeMath and MathML directly and exposes the same actions from long-press menus.
 
