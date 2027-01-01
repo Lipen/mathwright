@@ -137,10 +137,10 @@ It provides `MathBlock`, inline `MathText` with shared-baseline vector formulas,
 The base AAR stays free of Compose dependencies, and the expanded `demos/android` app exercises the Gallery, Reader and Playground tabs, formula actions, `ACTION_PROCESS_TEXT`, `ACTION_SEND` and the Quick Settings tile.
 `FormulaSpan.create(engine, source, options, pxPerEm, colorRgba, maxWidthPx, maxHeightPx)` renders a formula and clamps it proportionally to the optional box, while `FormulaActions` bundles conversion, clipboard, PNG/SVG export with `FormulaExportOptions`, share intents and the bundled `MathwrightFileProvider` at `${applicationId}.mathwright.provider`.
 `SpeechHelper` owns one `TextToSpeech` instance, parses `speech/1` through `SpeechResult`, queues an utterance until initialization completes, applies `setSpeechRate` and reports start, done and error callbacks on the main thread.
-The Reader tab keeps a docked bottom bar with Listen, the current passage and Settings.
+The Reader tab starts without the sheet, and its header Listen button opens the collapsed bottom bar with Listen, the current passage and Settings.
 Swipe the bar up or tap Settings to expand the Reader sheet with Previous, Play or Pause, Next, Stop, speed, spoken-text disclosure, speed choices and filtered Android TextToSpeech voice selection.
 Tapping a passage selects it or switches playback there.
-Playback keeps running when the sheet is collapsed, and the active passage is highlighted.
+System Back closes the sheet before leaving the Reader screen, and the active passage is highlighted while playing.
 `SpeechHelper.availableVoices`, `selectedVoice` and `setVoice` expose and apply those engine voices.
 `MathText(selectable = true)` wraps prose in `SelectionContainer`.
 Compose 1.11 exposes no public selection-copy hook for inline content, so formula placeholders remain actionable through `onFormulaLongClick` while formula actions provide TeX copying.

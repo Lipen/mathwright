@@ -3,6 +3,7 @@ package org.mathwright.demo
 import android.content.Context
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -216,12 +217,17 @@ private fun ReaderScreen(engine: MathwrightEngine) {
     var selectedFormula by remember { mutableStateOf<FormulaInfo?>(null) }
     var playbackToken by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
-    val scaffoldState = rememberBottomSheetScaffoldState(
-        bottomSheetState = rememberStandardBottomSheetState(
-            initialValue = SheetValue.PartiallyExpanded,
-            skipHiddenState = true,
-        ),
+    val sheetState = rememberStandardBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        skipHiddenState = false,
     )
+    val scaffoldState = rememberBottomSheetScaffoldState(bottomSheetState = sheetState)
+    val sheetVisible = sheetState.currentValue != SheetValue.Hidden ||
+        sheetState.targetValue != SheetValue.Hidden
+
+    BackHandler(enabled = sheetVisible) {
+        scope.launch { sheetState.hide() }
+    }
 
     DisposableEffect(speech) {
         onDispose { speech.close() }
@@ -405,15 +411,26 @@ private fun ReaderScreen(engine: MathwrightEngine) {
                 .background(Paper)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
-                .padding(top = 20.dp, bottom = 128.dp),
+                .padding(top = 20.dp, bottom = if (sheetVisible) 128.dp else 32.dp),
         ) {
-            Text(
-                text = "READER",
-                color = Accent,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 2.sp,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "READER",
+                    color = Accent,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 2.sp,
+                )
+                Spacer(Modifier.weight(1f))
+                ReaderOpenSheetButton(
+                    onClick = {
+                        scope.launch { sheetState.partialExpand() }
+                    },
+                )
+            }
             Spacer(Modifier.height(8.dp))
             Text(
                 text = "Selectable running text",
@@ -480,6 +497,38 @@ private fun ReaderScreen(engine: MathwrightEngine) {
             handler = handler,
             onDismiss = { selectedFormula = null },
         )
+    }
+}
+
+@Composable
+private fun ReaderOpenSheetButton(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.semantics {
+            contentDescription = "Open reader controls"
+        },
+        shape = RectangleShape,
+        color = Card,
+        border = BorderStroke(1.dp, Border),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_speak),
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = Accent,
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = "Listen",
+                color = Accent,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
     }
 }
 
