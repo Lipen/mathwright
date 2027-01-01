@@ -51,6 +51,8 @@ pub struct SchemaVersions {
     pub validation: String,
     /// Neutral speech plan schema.
     pub speech: String,
+    /// Inline fragment schema.
+    pub inline_fragments: String,
 }
 
 impl SchemaVersions {
@@ -74,6 +76,7 @@ impl SchemaVersions {
             inspection: mathwright_contract::INSPECTION_SCHEMA_VERSION.to_string(),
             validation: mathwright_contract::VALIDATION_SCHEMA_VERSION.to_string(),
             speech: mathwright_contract::SPEECH_SCHEMA_VERSION.to_string(),
+            inline_fragments: mathwright_contract::INLINE_FRAGMENTS_SCHEMA_VERSION.to_string(),
         }
     }
 }

@@ -18,9 +18,15 @@
     "deterministic"
   ],
   "properties": {
-    "schema_version": { "const": "capabilities/1" },
-    "host": { "type": "string" },
-    "engine_version": { "type": "string" },
+    "schema_version": {
+      "const": "capabilities/1"
+    },
+    "host": {
+      "type": "string"
+    },
+    "engine_version": {
+      "type": "string"
+    },
     "schemas": {
       "type": "object",
       "additionalProperties": false,
@@ -41,66 +47,166 @@
         "parsed_input",
         "inspection",
         "validation",
-        "speech"
+        "speech",
+        "inline_fragments"
       ],
       "properties": {
-        "math_ir": { "type": "string" },
-        "model": { "type": "string" },
-        "fonts": { "type": "string" },
-        "tex": { "type": "string" },
-        "ast_json": { "type": "string" },
-        "mathml": { "type": "string" },
-        "unicode_math": { "type": "string" },
-        "typst_math": { "type": "string" },
-        "omml": { "type": "string" },
-        "ascii_math": { "type": "string" },
-        "diagnostic": { "type": "string" },
-        "measurements": { "type": "string" },
-        "draw_commands": { "type": "string" },
-        "parsed_input": { "type": "string" },
-        "inspection": { "type": "string" },
-        "validation": { "type": "string" },
-        "speech": { "type": "string" }
+        "math_ir": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "fonts": {
+          "type": "string"
+        },
+        "tex": {
+          "type": "string"
+        },
+        "ast_json": {
+          "type": "string"
+        },
+        "mathml": {
+          "type": "string"
+        },
+        "unicode_math": {
+          "type": "string"
+        },
+        "typst_math": {
+          "type": "string"
+        },
+        "omml": {
+          "type": "string"
+        },
+        "ascii_math": {
+          "type": "string"
+        },
+        "diagnostic": {
+          "type": "string"
+        },
+        "measurements": {
+          "type": "string"
+        },
+        "draw_commands": {
+          "type": "string"
+        },
+        "parsed_input": {
+          "type": "string"
+        },
+        "inspection": {
+          "type": "string"
+        },
+        "validation": {
+          "type": "string"
+        },
+        "speech": {
+          "type": "string"
+        },
+        "inline_fragments": {
+          "type": "string"
+        }
       }
     },
     "inputs": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["format", "versions", "supported", "unsupported", "unknown_attribute_policy", "loss_codes"],
+        "required": [
+          "format",
+          "versions",
+          "supported",
+          "unsupported",
+          "unknown_attribute_policy",
+          "loss_codes"
+        ],
         "properties": {
-          "format": { "type": "string" },
-          "profile": { "type": "string" },
-          "versions": { "type": "array", "items": { "type": "string" } },
-          "supported": { "type": "array", "items": { "type": "string" } },
-          "unsupported": { "type": "array", "items": { "type": "string" } },
-          "unknown_attribute_policy": { "type": "string" },
-          "loss_codes": { "type": "array", "items": { "type": "string" } }
+          "format": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string"
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "supported": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "unsupported": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "unknown_attribute_policy": {
+            "type": "string"
+          },
+          "loss_codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
         }
       }
     },
-    "outputs": { "type": "array", "items": { "type": "string" } },
-    "limits": { "type": "object" },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "limits": {
+      "type": "object"
+    },
     "limits_profiles": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["name", "limits"],
+        "required": [
+          "name",
+          "limits"
+        ],
         "properties": {
-          "name": { "enum": ["default", "untrusted"] },
-          "limits": { "type": "object" }
+          "name": {
+            "enum": [
+              "default",
+              "untrusted"
+            ]
+          },
+          "limits": {
+            "type": "object"
+          }
         }
       }
     },
     "thread_model": {
       "type": "object",
-      "required": ["parallel_calls", "serialized_access", "notes"],
+      "required": [
+        "parallel_calls",
+        "serialized_access",
+        "notes"
+      ],
       "properties": {
-        "parallel_calls": { "type": "boolean" },
-        "serialized_access": { "type": "boolean" },
-        "notes": { "type": "string" }
+        "parallel_calls": {
+          "type": "boolean"
+        },
+        "serialized_access": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string"
+        }
       }
     },
-    "deterministic": { "type": "boolean" }
+    "deterministic": {
+      "type": "boolean"
+    }
   }
 }

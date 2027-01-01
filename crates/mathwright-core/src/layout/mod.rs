@@ -8,6 +8,7 @@ mod delim;
 mod environment;
 mod extension;
 mod fraction;
+mod fragments;
 mod misc;
 pub(crate) mod model;
 mod radical;
@@ -33,6 +34,10 @@ use crate::ir::{AtomClass, Expr};
 use crate::limits::Limits;
 use crate::request::{WrapAlign, WrapOptions};
 
+pub use fragments::{
+    InlineBreakPriority, InlineFragment, InlineFragmentPath, InlineFragments, InlineGap,
+    layout_inline_fragments,
+};
 /// Version of the visual layout rules, bumped on any layout output change.
 pub use mathwright_contract::LAYOUT_VERSION;
 

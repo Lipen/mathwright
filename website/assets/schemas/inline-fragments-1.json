@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lipen.github.io/mathwright/reference/schemas/inline-fragments-1.json",
+  "title": "Mathwright inline formula fragments",
+  "description": "Self-contained breakable inline formula fragments for host paragraph layout, schema inline-fragments/1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "units",
+    "paint",
+    "width",
+    "ascent",
+    "descent",
+    "fragments",
+    "gaps",
+    "warnings"
+  ],
+  "properties": {
+    "schema_version": { "const": "inline-fragments/1" },
+    "units": { "const": "em" },
+    "paint": { "const": "theme" },
+    "width": { "type": "number" },
+    "ascent": { "type": "number" },
+    "descent": { "type": "number" },
+    "fragments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["index", "width", "ascent", "descent", "baseline", "paths"],
+        "properties": {
+          "index": { "type": "integer", "minimum": 0 },
+          "span": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["start", "end"],
+            "properties": {
+              "start": { "type": "integer", "minimum": 0 },
+              "end": { "type": "integer", "minimum": 0 }
+            }
+          },
+          "width": { "type": "number" },
+          "ascent": { "type": "number" },
+          "descent": { "type": "number" },
+          "baseline": { "type": "number" },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["d"],
+              "properties": {
+                "d": { "type": "string" },
+                "fill": { "type": "string" },
+                "stroke": { "type": "string" },
+                "stroke_width": { "type": "number" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["after", "width", "break_before"],
+        "properties": {
+          "after": { "type": "integer", "minimum": 0 },
+          "width": { "type": "number" },
+          "break_before": { "enum": ["forbidden", "allowed", "good", "priority"] }
+        }
+      }
+    },
+    "warnings": { "type": "array", "items": { "type": "object" } }
+  }
+}

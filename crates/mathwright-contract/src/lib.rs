@@ -37,6 +37,9 @@ pub const AGENT_RESPONSE_SCHEMA_VERSION: &str = "agent-response/1";
 /// Draw commands schema identifier.
 pub const DRAW_COMMANDS_SCHEMA_VERSION: &str = "draw-commands/1";
 
+/// Inline formula fragments schema identifier.
+pub const INLINE_FRAGMENTS_SCHEMA_VERSION: &str = "inline-fragments/1";
+
 /// Parsed input response schema identifier.
 pub const PARSED_INPUT_SCHEMA_VERSION: &str = "parsed-input/1";
 
@@ -83,6 +86,7 @@ pub const PUBLIC_SCHEMAS: &[(&str, &str)] = &[
     (CAPABILITIES_SCHEMA_VERSION, "capabilities-1.json"),
     (AGENT_RESPONSE_SCHEMA_VERSION, "agent-response-1.json"),
     (DRAW_COMMANDS_SCHEMA_VERSION, "draw-commands-1.json"),
+    (INLINE_FRAGMENTS_SCHEMA_VERSION, "inline-fragments-1.json"),
     (AST_JSON_INPUT_VERSION, "ast-json-1.json"),
     (SPEECH_SCHEMA_VERSION, "speech-1.json"),
 ];

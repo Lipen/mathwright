@@ -23,7 +23,10 @@ use crate::inspect::{
     INSPECTION_SCHEMA_VERSION, Inspection, MEASUREMENTS_SCHEMA_VERSION, Measurements,
     build_fonts_report, collect_coverage_requests, filter_inspection,
 };
-use crate::layout::{LAYOUT_VERSION, LayoutOutput, layout_ir, layout_ir_with_wrap};
+use crate::layout::{
+    InlineFragments, LAYOUT_VERSION, LayoutOutput, layout_inline_fragments, layout_ir,
+    layout_ir_with_wrap,
+};
 use crate::limits::{Limits, LimitsProfile};
 use crate::request::{LayoutRequestOptions, RequestOptions, WrapOptions};
 
@@ -653,6 +656,32 @@ impl Engine {
             &limits,
             options.wrap,
         )
+    }
+
+    /// Lays out bytes as self-contained breakable inline fragments.
+    ///
+    /// Only the root `Row` is split. Nested constructs remain atomic and the host owns line breaking.
+    pub fn layout_inline_fragments_request(
+        &self,
+        input: &[u8],
+        options: &LayoutRequestOptions,
+    ) -> Result<InlineFragments, MathwrightError> {
+        let request = &options.request;
+        let limits = self.effective_limits(request);
+        let preamble = self.effective_preamble(request, &limits)?;
+        let parsed = parse_input_with_preamble(
+            input,
+            request.format,
+            ParseOptions {
+                display: request.display,
+            },
+            &limits,
+            &preamble,
+        )?;
+        let mut fragments =
+            layout_inline_fragments(&parsed.document, &self.fonts, &limits, request.display)?;
+        fragments.warnings.extend(parsed.diagnostics);
+        Ok(fragments)
     }
 
     /// Inspects bytes with request-scoped format, preamble, limits and wrap options.

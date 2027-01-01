@@ -34,8 +34,9 @@ pub use inspect::{
     scale_measurements,
 };
 pub use layout::{
-    LAYOUT_VERSION, LayoutOutput, SourceRegion, SourceRegions, layout_ir, layout_ir_with_wrap,
-    source_regions,
+    InlineBreakPriority, InlineFragment, InlineFragmentPath, InlineFragments, InlineGap,
+    LAYOUT_VERSION, LayoutOutput, SourceRegion, SourceRegions, layout_inline_fragments, layout_ir,
+    layout_ir_with_wrap, source_regions,
 };
 pub use limits::{Limits, LimitsProfile};
 pub use mathml::{to_math_ml_document, to_math_ml_document_with_display, try_to_math_ml_document};
