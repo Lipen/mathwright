@@ -115,6 +115,8 @@ Use `git rebase` for integration and avoid merge commits.
 - Canonical TeX, UnicodeMath, OMML and MathML exports live in `mathwright-core`, and CLI `export` and host `exportText` use them.
 - TeX exports round-trip every corpus formula with zero losses and identical Scenes.
 - `speech/1` lives in `mathwright-speech`, and hosts expose plans and reference English text without synthesizing audio.
+- TeX `\nobreak` and `\allowbreak` attach `Presentation.break_before` hints to the following atom, override automatic gap priorities in inline fragments and display wrapping, and leave normal layout geometry unchanged.
+- `examples/markdown-ssr/remark-mathwright.mjs` is the reusable remark transformer for server-rendered `<mathwright-formula>` HTML and accepts an injectable renderer for tests.
 
 ## Hosts and bindings
 
@@ -131,6 +133,7 @@ Use `git rebase` for integration and avoid merge commits.
 - Inline fragments are exposed as `inlineFragments` in WASM, Node and OHOS, `mw_engine_inline_fragments_json` in C ABI and C++, `inlineFragments` in JVM, Android and Apple, and `mathwright fragments` in CLI and MCP. Wrap options are rejected for this operation.
 - The SSR subpath renders declarative shadow DOM and skips initial WASM/font loading only when the SSR key matches, while any mutation or explicit `render()` uses the client path.
 - Android AARs include base and Compose flavors, and Compose `MathBlock`/`MathText`/`MathEditor` draw from `draw-commands/1`.
+- The Android demo Reader is a Compose page with `MathText`/`MathBlock`, `SpeechHelper` playback controls and formula actions, and `SpeechHelper.setSpeechRate` applies the configured rate to queued and active utterances.
 - JVM host lives in `java/` on Java 22+ using Foreign Function and Memory API, Apple host lives in `apple/`, and OHOS N-API module must match the `.so` name.
 - OHOS never unloads its Rust library because emulated TLS makes `dlclose` crash.
 - Android and Swift hosts reject embedded NUL bytes before native calls.
