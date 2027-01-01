@@ -552,14 +552,16 @@ private fun ReaderListenButton(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_speak),
+                painter = painterResource(
+                    if (playing) R.drawable.ic_pause else R.drawable.ic_play,
+                ),
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
                 tint = tint,
             )
             Spacer(Modifier.width(6.dp))
             Text(
-                text = if (playing) "Pause" else "Listen",
+                text = if (playing) "Pause" else "Play",
                 color = tint,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
