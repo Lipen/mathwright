@@ -133,7 +133,7 @@ const html = await renderMarkdownMath(markdown, (source) => myMarkdownRenderer(s
 ```
 
 This compact version assumes math delimiters never appear inside code.
-The runnable example in `examples/markdown-ssr/` adds code fence, inline code, escaped dollar and frontmatter handling, unwraps display formulas from their paragraph and reports the Markdown line for a failed formula.
+The runnable example in `examples/markdown-ssr/` ships a reusable transformer as `remark-mathwright.mjs` in addition to its delimiter adapter, which adds code fence, inline code, escaped dollar and frontmatter handling, unwraps display formulas from their paragraph and reports the Markdown line for a failed formula.
 
 ## Remark and MDX integration
 

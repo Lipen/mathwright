@@ -15,6 +15,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Added an interactive display overflow demo at `/demos/overflow/` and `/ru/demos/overflow/` with column width presets, scroll, scale and line-breaking modes, and live width metrics.
 - Added opt-in `inlineFragments` layout and the `inline-fragments/1` schema for self-contained breakable inline formula fragments with local metrics, draw-command paths, source spans, gaps and break priorities. Rust core and facade, C ABI, C++, JVM, Android, Apple, WASM, Node, OHOS, CLI and MCP expose the operation.
 - Added `\nobreak` and `\allowbreak` TeX break controls with `Presentation.break_before` in Math IR. They override automatic break priorities for inline fragments and display wrapping without changing geometry.
+- Added a reusable `remark-mathwright` transformer in the Markdown SSR example that replaces `remark-math` nodes with server-rendered `<mathwright-formula>` HTML.
 - Added the interactive breakable inline fragments demo at `/demos/inline-fragments/` and `/ru/demos/inline-fragments/`.
 
 ### Changed

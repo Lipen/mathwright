@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { renderMarkdownMath } from "./markdown-math.mjs";
+import remarkMathwright from "./remark-mathwright.mjs";
 
 const calls = [];
 
@@ -92,5 +93,77 @@ test("reports the Markdown line for a failed formula", async () => {
         renderMarkdown: (source) => source,
       }),
     /Mathwright failed on line 3: parse failed/,
+  );
+});
+
+test("remark plugin replaces remark-math nodes and preserves options", async () => {
+  const tree = {
+    type: "root",
+    children: [
+      {
+        type: "paragraph",
+        children: [
+          { type: "text", value: "Euler " },
+          {
+            type: "inlineMath",
+            value: "e^{i\\pi} + 1 = 0",
+            position: { start: { line: 1 }, end: { line: 1 } },
+          },
+        ],
+      },
+      {
+        type: "math",
+        value: "\\frac{a}{b}",
+        position: { start: { line: 3 }, end: { line: 5 } },
+      },
+    ],
+  };
+
+  await remarkMathwright({
+    renderFormulaHtml: stubFormula,
+    preamble: "\\newcommand{\\R}{\\mathbb{R}}",
+  })(tree);
+
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[0], {
+    source: "e^{i\\pi} + 1 = 0",
+    options: { preamble: "\\newcommand{\\R}{\\mathbb{R}}", display: false },
+  });
+  assert.deepEqual(calls[1], {
+    source: "\\frac{a}{b}",
+    options: { preamble: "\\newcommand{\\R}{\\mathbb{R}}", display: true },
+  });
+  assert.equal(tree.children[0].children[1].type, "html");
+  assert.match(tree.children[0].children[1].value, /^<mathwright-formula /);
+  assert.equal(tree.children[1].type, "html");
+  assert.equal(tree.children[1].position.start.line, 3);
+});
+
+test("remark plugin reports the source line for a failed formula", async () => {
+  const tree = {
+    type: "root",
+    children: [
+      {
+        type: "math",
+        value: "\\frac{1}{",
+        position: { start: { line: 7 }, end: { line: 7 } },
+      },
+    ],
+  };
+  await assert.rejects(
+    () =>
+      remarkMathwright({
+        renderFormulaHtml: async () => {
+          throw new Error("parse failed");
+        },
+      })(tree),
+    /Mathwright failed on line 7: parse failed/,
+  );
+});
+
+test("remark plugin validates its injected renderer", () => {
+  assert.throws(
+    () => remarkMathwright({ renderFormulaHtml: "not a function" }),
+    /renderFormulaHtml must be a function/,
   );
 });

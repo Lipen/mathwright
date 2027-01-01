@@ -10,8 +10,9 @@ The adapter in `markdown-math.mjs` skips fenced code, inline code, escaped dolla
 
 - `input.md` contains the Markdown fixture with inline and display formulas.
 - `markdown-math.mjs` extracts math spans and calls `renderFormulaHtml` from `@mathwright/wasm/ssr`.
+- `remark-mathwright.mjs` is a reusable remark transformer that replaces `remark-math` `inlineMath` and `math` nodes with SSR HTML.
 - `build.mjs` renders `input.md` to `output/index.html` and copies the browser element files to `output/mathwright/`.
-- `test.mjs` checks delimiter handling with a stub renderer and needs no package or network.
+- `test.mjs` checks delimiter handling and the remark transformer with a stub renderer and needs no package or network.
 
 ## Run with the published package
 
@@ -75,5 +76,26 @@ The adapter passes `display: true` for `$$...$$` formulas and keeps `$...$` inli
 Pass `format` when your Markdown uses another supported input format, such as `typst-math` or `mathml`.
 Display formulas should occupy their own paragraph so the adapter can replace the surrounding paragraph with the block element.
 Let `MathwrightError` fail the build, or catch it and add the Markdown file name around the line number reported by the adapter.
+
+For remark and MDX pipelines that already use `remark-math`, import the included transformer instead of scanning delimiters again.
+
+```js
+import { unified } from "unified";
+import remarkParse from "remark-parse";
+import remarkMath from "remark-math";
+import remarkRehype from "remark-rehype";
+import rehypeStringify from "rehype-stringify";
+import remarkMathwright from "./remark-mathwright.mjs";
+
+const html = await unified()
+  .use(remarkParse)
+  .use(remarkMath)
+  .use(remarkMathwright, { preamble: "\\newcommand{\\R}{\\mathbb{R}}" })
+  .use(remarkRehype, { allowDangerousHtml: true })
+  .use(rehypeStringify, { allowDangerousHtml: true })
+  .process(markdown);
+```
+
+The plugin uses `@mathwright/wasm/ssr` by default and accepts a custom `renderFormulaHtml` option for tests or custom build wrappers.
 
 See the [Markdown and MDX guide](https://lipen.github.io/mathwright/docs/how-to/markdown-and-mdx/) for the SSR key, hydration rules and remark or MDX integration patterns.
