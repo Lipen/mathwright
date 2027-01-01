@@ -14,11 +14,11 @@
   <text x="64" y="180" fill="#81a5f3" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="52" font-weight="700" letter-spacing="-1.2">Render anywhere.</text>
   <text x="64" y="214" fill="#94a3b8" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="15">Deterministic math layout from one canonical Scene.</text>
   <rect x="64" y="248" width="150" height="68" rx="12" fill="#0b1220" stroke="#253247"/>
-  <text x="80" y="279" fill="#e6edf3" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="26" font-weight="700">7</text>
-  <text x="80" y="299" fill="#94a3b8" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="8.5" font-weight="700" letter-spacing="0.7">INPUT FORMATS</text>
+  <text x="80" y="279" fill="#e6edf3" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="26" font-weight="700">1</text>
+  <text x="80" y="299" fill="#94a3b8" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="8.5" font-weight="700" letter-spacing="0.7">CANONICAL SCENE</text>
   <rect x="228" y="248" width="150" height="68" rx="12" fill="#0b1220" stroke="#253247"/>
-  <text x="244" y="279" fill="#e6edf3" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="26" font-weight="700">1</text>
-  <text x="244" y="299" fill="#94a3b8" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="8.5" font-weight="700" letter-spacing="0.7">CANONICAL SCENE</text>
+  <text x="244" y="279" fill="#e6edf3" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="26" font-weight="700">em</text>
+  <text x="244" y="299" fill="#94a3b8" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="8.5" font-weight="700" letter-spacing="0.7">DETERMINISTIC UNITS</text>
   <rect x="392" y="248" width="150" height="68" rx="12" fill="#0b1220" stroke="#253247"/>
   <text x="408" y="279" fill="#e6edf3" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="26" font-weight="700">0</text>
   <text x="408" y="299" fill="#94a3b8" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="8.5" font-weight="700" letter-spacing="0.7">SYSTEM FONT DEPS</text>

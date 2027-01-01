@@ -66,7 +66,7 @@ PALETTES = {
 
 def run_measure(binary: str) -> dict:
     output = subprocess.check_output(
-        [binary, "measure", TEX, "--display", "--json"],
+        [binary, "measure", TEX, "--format", "tex", "--display", "--json"],
         text=True,
     )
     payload = json.loads(output[output.index("{") :])
@@ -81,6 +81,8 @@ def run_render(binary: str, color: str, destination: Path) -> str:
             binary,
             "render",
             TEX,
+            "--format",
+            "tex",
             "--display",
             "--size",
             str(FORMULA_SIZE),
@@ -169,8 +171,8 @@ def build_svg(
   <text x="64" y="126" fill="{p["ink"]}" font-family="{SANS}" font-size="52" font-weight="700" letter-spacing="-1.2">Typeset once.</text>
   <text x="64" y="180" fill="{p["accent"]}" font-family="{SANS}" font-size="52" font-weight="700" letter-spacing="-1.2">Render anywhere.</text>
   <text x="64" y="214" fill="{p["muted"]}" font-family="{SANS}" font-size="15">Deterministic math layout from one canonical Scene.</text>
-{tile_svg(64, "7", "INPUT FORMATS", p)}
-{tile_svg(228, "1", "CANONICAL SCENE", p)}
+{tile_svg(64, "1", "CANONICAL SCENE", p)}
+{tile_svg(228, "em", "DETERMINISTIC UNITS", p)}
 {tile_svg(392, "0", "SYSTEM FONT DEPS", p)}
 
   <rect x="{CARD_X}" y="{CARD_Y}" width="{CARD_W}" height="{CARD_H}" rx="20" fill="{p["card"]}" stroke="{p["card_border"]}" stroke-width="1.5"/>
