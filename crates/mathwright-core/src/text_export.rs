@@ -298,6 +298,7 @@ impl TexWriter {
         if let NodeKind::Row { children } = &root.kind
             && !has_wrapping_presentation(&root.presentation)
         {
+            self.write_break_hint(root);
             self.record_nonwrapping_losses(root);
             self.write_children(children);
         } else {
@@ -342,6 +343,7 @@ impl TexWriter {
         if let NodeKind::Row { children } = &node.kind
             && !has_wrapping_presentation(&node.presentation)
         {
+            self.write_break_hint(node);
             self.record_nonwrapping_losses(node);
             self.write_children(children);
         } else {
@@ -463,13 +465,17 @@ impl TexWriter {
         None
     }
 
-    fn write_atom(&mut self, node: &IrNode) {
+    fn write_break_hint(&mut self, node: &IrNode) {
         if let Some(hint) = node.presentation.break_before {
             match hint {
                 mathwright_ir::BreakHint::Forbidden => self.command("nobreak"),
                 mathwright_ir::BreakHint::Allowed => self.command("allowbreak"),
             }
         }
+    }
+
+    fn write_atom(&mut self, node: &IrNode) {
+        self.write_break_hint(node);
         self.record_nonwrapping_losses(node);
         let color = node.presentation.color;
         let variant = node.presentation.variant;
@@ -510,6 +516,7 @@ impl TexWriter {
             NodeKind::Row { children } if !has_wrapping_presentation(&node.presentation) => {
                 self.record_nonwrapping_losses(node);
                 self.raw("{");
+                self.write_break_hint(node);
                 self.write_children(children);
                 self.raw("}");
             }
@@ -1274,6 +1281,7 @@ impl TexWriter {
                 && !has_wrapping_presentation(&degree.presentation)
             {
                 if let NodeKind::Row { children } = &degree.kind {
+                    self.write_break_hint(degree);
                     self.record_nonwrapping_losses(degree);
                     self.write_children(children);
                 }

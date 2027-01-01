@@ -11,7 +11,7 @@ use mathwright_core::{
 };
 use mathwright_font::FontData;
 use mathwright_ir::{
-    DelimiterSize as IrDelimiterSize, DelimiterSpec as IrDelimiterSpec,
+    BreakHint, DelimiterSize as IrDelimiterSize, DelimiterSpec as IrDelimiterSpec,
     FencedMiddle as IrFencedMiddle, GridKind as IrGridKind, TextStyle as IrTextStyle,
 };
 use mathwright_scene::{SceneFormat, serialize};
@@ -274,6 +274,64 @@ fn tex_export_preserves_explicit_break_controls() {
     assert_eq!(
         strip_node_metadata(&serde_json::to_value(&parsed.document).unwrap()),
         strip_node_metadata(&serde_json::to_value(&reparsed.document).unwrap())
+    );
+}
+
+#[test]
+fn tex_export_keeps_break_hints_on_row_fast_paths() {
+    fn with_hint(mut node: IrNode, hint: BreakHint) -> IrNode {
+        node.presentation.break_before = Some(hint);
+        node
+    }
+
+    let root = with_hint(row(0, vec![identifier(1, "a")]), BreakHint::Forbidden);
+    let root_export = to_tex_document(&MathIrDocument::new(root), &TextExportOptions::default());
+    assert!(root_export.text.starts_with("\\nobreak"));
+    assert!(
+        parse_tex(&root_export.text, false)
+            .document
+            .validate()
+            .is_ok()
+    );
+
+    let numerator = with_hint(row(2, vec![identifier(3, "x")]), BreakHint::Allowed);
+    let fraction = node(
+        4,
+        NodeKind::Fraction {
+            numerator: Box::new(numerator),
+            denominator: Box::new(identifier(5, "y")),
+        },
+    );
+    let fraction_export = to_tex_document(
+        &MathIrDocument::new(row(0, vec![fraction])),
+        &TextExportOptions::default(),
+    );
+    assert!(fraction_export.text.contains("\\allowbreak"));
+    assert!(
+        parse_tex(&fraction_export.text, false)
+            .document
+            .validate()
+            .is_ok()
+    );
+
+    let degree = with_hint(row(2, vec![identifier(3, "3")]), BreakHint::Forbidden);
+    let radical = node(
+        4,
+        NodeKind::Radical {
+            radicand: Box::new(row(5, vec![identifier(6, "x")])),
+            degree: Some(Box::new(degree)),
+        },
+    );
+    let radical_export = to_tex_document(
+        &MathIrDocument::new(row(0, vec![radical])),
+        &TextExportOptions::default(),
+    );
+    assert!(radical_export.text.contains("\\nobreak"));
+    assert!(
+        parse_tex(&radical_export.text, false)
+            .document
+            .validate()
+            .is_ok()
     );
 }
 

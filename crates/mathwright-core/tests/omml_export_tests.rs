@@ -338,6 +338,11 @@ fn omml_export_handles_manual_ir_nodes_and_approximations() {
     assert!(loss_codes(&export).contains(&"size_hint_ignored"));
 
     let mut document = parse_tex("x", false).document;
+    document.expression.presentation.break_before = Some(mathwright_ir::BreakHint::Forbidden);
+    let export = to_omml_document(&document, &TextExportOptions::default());
+    assert!(loss_codes(&export).contains(&"break_hint_ignored"));
+
+    let mut document = parse_tex("x", false).document;
     document
         .expression
         .extensions

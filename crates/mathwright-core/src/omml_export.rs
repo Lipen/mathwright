@@ -181,6 +181,13 @@ impl OmmlWriter {
                 format!("OMML has no explicit stretch hint for stretch={stretch}"),
             );
         }
+        if p.break_before.is_some() {
+            self.loss(
+                "break_hint_ignored",
+                node,
+                "OMML has no explicit line-break control",
+            );
+        }
         if handled & H_TEXT_STYLE == 0
             && let Some(style) = p.text_style
         {

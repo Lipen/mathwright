@@ -7,6 +7,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- TeX row fast paths preserve explicit break hints, and OMML export reports break hints as losses.
+
 ### Added
 
 - Added `fit="scale"` to `<mathwright-formula>` and `fit` to `renderFormulaHtml` and `renderFormulaSvg` so display formulas can shrink to the container width.
