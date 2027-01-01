@@ -1,7 +1,11 @@
 <div align="center">
 
-<a href="https://lipen.github.io/mathwright/playground/">
-  <img src="website/assets/readme/playground.png" alt="Mathwright Playground rendering a quadratic formula with source editor, preview, metrics and export controls." width="880">
+<a href="https://lipen.github.io/mathwright/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="website/assets/readme/hero-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="website/assets/readme/hero-light.png">
+    <img src="website/assets/readme/hero-light.png" alt="Mathwright landing page with the live editor rendering a quadratic formula" width="900">
+  </picture>
 </a>
 
 <p>
@@ -111,6 +115,12 @@ Layout reads OpenType `MATH` data, stores glyph ids, rules and paths in `em` uni
 Every renderer and exporter consumes that same structure, so an SVG, a PDF and a Canvas frame describe the same geometry.
 
 ## Playground
+
+<div align="center">
+<a href="https://lipen.github.io/mathwright/playground/">
+  <img src="website/assets/readme/playground.png" alt="Mathwright Playground rendering a formula with source, SVG, PNG, PDF, MathML, IR and Scene panels." width="760">
+</a>
+</div>
 
 [Open the Playground](https://lipen.github.io/mathwright/playground/) to run the WASM engine without installing anything.
 Edit TeX, Typst math, MathML, UnicodeMath, AsciiMath, OMML or AST JSON with syntax highlighting, inspect Math IR, Scene, metrics, warnings and Canvas commands, and export SVG, PNG, PDF or MathML.
