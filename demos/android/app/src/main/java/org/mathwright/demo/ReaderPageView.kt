@@ -16,10 +16,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -176,6 +181,7 @@ class ReaderPageView(context: Context, private val engine: MathwrightEngine) : F
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ReaderScreen(engine: MathwrightEngine) {
     val context = LocalContext.current
@@ -188,6 +194,7 @@ private fun ReaderScreen(engine: MathwrightEngine) {
     var error by remember { mutableStateOf<String?>(null) }
     var speedIndex by remember { mutableIntStateOf(1) }
     var showSpoken by remember { mutableStateOf(false) }
+    var playerOpen by remember { mutableStateOf(false) }
     var selectedFormula by remember { mutableStateOf<FormulaInfo?>(null) }
     var playbackToken by remember { mutableIntStateOf(0) }
 
@@ -247,18 +254,28 @@ private fun ReaderScreen(engine: MathwrightEngine) {
     Column(modifier = Modifier.fillMaxSize().background(Paper)) {
         Column(
             modifier = Modifier
-                .weight(1f)
+                .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(top = 20.dp, bottom = 18.dp),
         ) {
-            Text(
-                text = "READER",
-                color = Accent,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 2.sp,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "READER",
+                    color = Accent,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 2.sp,
+                )
+                Spacer(Modifier.weight(1f))
+                ReaderListenButton(
+                    playing = playing,
+                    onClick = { playerOpen = true },
+                )
+            }
             Spacer(Modifier.height(8.dp))
             Text(
                 text = "Selectable running text",
@@ -270,7 +287,7 @@ private fun ReaderScreen(engine: MathwrightEngine) {
             Spacer(Modifier.height(8.dp))
             Text(
                 text = "A short article with inline formulas on the text baseline. " +
-                    "Long-press a formula for actions, or use Play to read the article aloud.",
+                    "Long-press a formula for actions, or tap Listen to read the article aloud.",
                 color = Muted,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
@@ -315,95 +332,47 @@ private fun ReaderScreen(engine: MathwrightEngine) {
                 }
             }
         }
+    }
 
-        Surface(
-            modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
+    if (playerOpen) {
+        ModalBottomSheet(
+            onDismissRequest = { playerOpen = false },
+            containerColor = Card,
             shape = RectangleShape,
-            color = Card,
-            border = BorderStroke(1.dp, Border),
         ) {
-            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "READER PLAYER",
-                        color = Accent,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.4.sp,
-                    )
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        text = "${currentIndex + 1}/${blocks.size}",
-                        color = Muted,
-                        fontSize = 12.sp,
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ReaderControl(
-                        label = if (playing) "Pause" else "Play",
-                        modifier = Modifier.weight(1.2f),
-                        primary = true,
-                        description = if (playing) "Pause reading" else "Read article aloud",
-                    ) {
-                        playbackToken += 1
-                        if (playing) {
-                            speech.stop()
-                            playing = false
-                            status = "Paused"
-                        } else {
-                            playing = true
-                            error = null
-                            val token = playbackToken
-                            speakIndex(currentIndex, token)
-                        }
-                    }
-                    ReaderControl(
-                        label = "Stop",
-                        modifier = Modifier.weight(0.8f),
-                        description = "Stop reading",
-                    ) {
-                        playbackToken += 1
+            ReaderPlayerPanel(
+                blocks = blocks,
+                currentIndex = currentIndex,
+                playing = playing,
+                status = status,
+                error = error,
+                speedIndex = speedIndex,
+                showSpoken = showSpoken,
+                onPlayPause = {
+                    playbackToken += 1
+                    if (playing) {
                         speech.stop()
                         playing = false
-                        currentIndex = 0
-                        status = "Stopped"
+                        status = "Paused"
+                    } else {
+                        playing = true
+                        error = null
+                        val token = playbackToken
+                        speakIndex(currentIndex, token)
                     }
-                    ReaderControl(
-                        label = readerSpeedLabel(speedIndex),
-                        modifier = Modifier.weight(0.8f),
-                        description = "Reading speed ${READER_SPEEDS[speedIndex]}",
-                    ) {
-                        speedIndex = (speedIndex + 1) % READER_SPEEDS.size
-                    }
-                    ReaderControl(
-                        label = "Text",
-                        modifier = Modifier.weight(0.8f),
-                        description = if (showSpoken) "Hide spoken text" else "Show spoken text",
-                    ) {
-                        showSpoken = !showSpoken
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = error ?: status,
-                    color = if (error != null) ErrorRed else Muted,
-                    fontSize = 12.sp,
-                )
-                if (showSpoken) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = blocks.getOrNull(currentIndex)?.spoken ?: "",
-                        color = Ink,
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
-                    )
-                }
-            }
+                },
+                onStop = {
+                    playbackToken += 1
+                    speech.stop()
+                    playing = false
+                    currentIndex = 0
+                    status = "Stopped"
+                },
+                onCycleSpeed = {
+                    speedIndex = (speedIndex + 1) % READER_SPEEDS.size
+                },
+                onToggleSpoken = { showSpoken = !showSpoken },
+            )
         }
     }
 
@@ -413,6 +382,129 @@ private fun ReaderScreen(engine: MathwrightEngine) {
             handler = handler,
             onDismiss = { selectedFormula = null },
         )
+    }
+}
+
+@Composable
+private fun ReaderListenButton(
+    playing: Boolean,
+    onClick: () -> Unit,
+) {
+    val tint = if (playing) Color.White else Accent
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.semantics {
+            contentDescription = if (playing) "Open reader player, reading aloud" else "Open reader player"
+        },
+        shape = RectangleShape,
+        color = if (playing) Accent else Card,
+        border = if (playing) null else BorderStroke(1.dp, Border),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_speak),
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = tint,
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = if (playing) "Playing" else "Listen",
+                color = tint,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ReaderPlayerPanel(
+    blocks: List<ReaderBlock>,
+    currentIndex: Int,
+    playing: Boolean,
+    status: String,
+    error: String?,
+    speedIndex: Int,
+    showSpoken: Boolean,
+    onPlayPause: () -> Unit,
+    onStop: () -> Unit,
+    onCycleSpeed: () -> Unit,
+    onToggleSpoken: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 28.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "READER PLAYER",
+                color = Accent,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.4.sp,
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = "${currentIndex + 1}/${blocks.size}",
+                color = Muted,
+                fontSize = 12.sp,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ReaderControl(
+                label = if (playing) "Pause" else "Play",
+                modifier = Modifier.weight(1.2f),
+                primary = true,
+                description = if (playing) "Pause reading" else "Read article aloud",
+                onClick = onPlayPause,
+            )
+            ReaderControl(
+                label = "Stop",
+                modifier = Modifier.weight(0.8f),
+                description = "Stop reading",
+                onClick = onStop,
+            )
+            ReaderControl(
+                label = readerSpeedLabel(speedIndex),
+                modifier = Modifier.weight(0.8f),
+                description = "Reading speed ${READER_SPEEDS[speedIndex]}",
+                onClick = onCycleSpeed,
+            )
+            ReaderControl(
+                label = "Text",
+                modifier = Modifier.weight(0.8f),
+                description = if (showSpoken) "Hide spoken text" else "Show spoken text",
+                onClick = onToggleSpoken,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = error ?: status,
+            color = if (error != null) ErrorRed else Muted,
+            fontSize = 12.sp,
+        )
+        if (showSpoken) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = blocks.getOrNull(currentIndex)?.spoken ?: "",
+                color = Ink,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+            )
+        }
     }
 }
 
