@@ -537,6 +537,28 @@ enum NativeSupport {
         }
     }
 
+    static func inlineFragmentsJson(
+        handle: OpaquePointer,
+        data: Data,
+        options: RequestOptions,
+        source: String?
+    ) throws -> String {
+        try withRequestOptions(options) { requestPointer in
+            try withInputBytes(data) { base, count in
+                try jsonString(format: options.format, input: data, source: source) { outPtr, outLen in
+                    mw_engine_inline_fragments_json(
+                        handle,
+                        requestPointer,
+                        base,
+                        count,
+                        outPtr,
+                        outLen
+                    )
+                }
+            }
+        }
+    }
+
     static func sourceRegionsJson(
         handle: OpaquePointer,
         data: Data,

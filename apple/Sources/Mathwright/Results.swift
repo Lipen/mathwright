@@ -498,6 +498,93 @@ public struct SpeechResult: Decodable, Equatable, Sendable {
     public let warnings: [Diagnostic]
 }
 
+/// One self-contained path in an inline formula fragment.
+public struct InlineFragmentPath: Decodable, Equatable, Sendable {
+    /// SVG path data using `M`, `L`, `Q`, `C` and `Z` commands.
+    public let d: String
+    /// Fill color as CSS text, when filled.
+    public let fill: String?
+    /// Stroke color as CSS text, when stroked.
+    public let stroke: String?
+    /// Stroke width in root `em`, when stroked.
+    public let strokeWidth: Double?
+
+    private enum CodingKeys: String, CodingKey {
+        case d
+        case fill
+        case stroke
+        case strokeWidth = "stroke_width"
+    }
+}
+
+/// One self-contained fragment of an inline formula.
+public struct InlineFragment: Decodable, Equatable, Sendable {
+    /// Zero-based fragment index.
+    public let index: Int
+    /// Optional source span.
+    public let span: SourceSpan?
+    /// Advance width in root `em`.
+    public let width: Double
+    /// Ascent above the shared baseline in root `em`.
+    public let ascent: Double
+    /// Descent below the shared baseline in root `em`.
+    public let descent: Double
+    /// Baseline in the local top-down fragment canvas.
+    public let baseline: Double
+    /// Self-contained fragment paths.
+    public let paths: [InlineFragmentPath]
+}
+
+/// Gap and break priority between adjacent inline fragments.
+public struct InlineGap: Decodable, Equatable, Sendable {
+    /// Index of the fragment before this gap.
+    public let after: Int
+    /// Math spacing width in root `em`.
+    public let width: Double
+    /// Break priority: `forbidden`, `allowed`, `good` or `priority`.
+    public let breakBefore: String
+
+    private enum CodingKeys: String, CodingKey {
+        case after
+        case width
+        case breakBefore = "break_before"
+    }
+}
+
+/// Result of laying out a formula as breakable inline fragments.
+public struct InlineFragmentsResult: Decodable, Equatable, Sendable {
+    /// Schema identifier.
+    public let schemaVersion: String
+    /// Coordinate unit, always `em`.
+    public let units: String
+    /// Paint convention, always `theme`.
+    public let paint: String
+    /// Total width in root `em`.
+    public let width: Double
+    /// Maximum ascent in root `em`.
+    public let ascent: Double
+    /// Maximum descent in root `em`.
+    public let descent: Double
+    /// Ordered fragments.
+    public let fragments: [InlineFragment]
+    /// Gaps between adjacent fragments.
+    public let gaps: [InlineGap]
+    /// Diagnostics emitted while parsing or laying out.
+    public let warnings: [Diagnostic]
+
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion = "schema_version"
+        case units
+        case paint
+        case width
+        case ascent
+        case descent
+        case fragments
+        case gaps
+        case warnings
+    }
+}
+
 /// Public schema versions reported by capabilities.
 public struct SchemaVersions: Decodable, Equatable, Sendable {
     /// Canonical Math IR schema.
@@ -534,6 +621,8 @@ public struct SchemaVersions: Decodable, Equatable, Sendable {
     public let validation: String
     /// Speech plan schema identifier.
     public let speech: String
+    /// Inline fragments schema identifier.
+    public let inlineFragments: String
 
     private enum CodingKeys: String, CodingKey {
         case mathIR = "math_ir"
@@ -553,6 +642,7 @@ public struct SchemaVersions: Decodable, Equatable, Sendable {
         case inspection
         case validation
         case speech
+        case inlineFragments = "inline_fragments"
     }
 }
 

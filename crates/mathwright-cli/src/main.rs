@@ -56,6 +56,8 @@ enum Command {
     Inspect(InspectArgs),
     /// Measure an expression without rendering it.
     Measure(MeasureArgs),
+    /// Split an inline formula into self-contained breakable fragments.
+    Fragments(FragmentsArgs),
     /// Render an expression to SVG, PNG, PDF, RGBA, Canvas commands or MathML.
     Render(RenderArgs),
     /// Export an input expression to TeX, UnicodeMath or OMML text.
@@ -391,6 +393,31 @@ struct MeasureArgs {
     /// Optional pixel scale for an additional pixel-space measurement payload.
     #[arg(long)]
     size: Option<f64>,
+    /// Emit the agent response envelope.
+    #[arg(long)]
+    json: bool,
+    #[command(flatten)]
+    limits: LimitArgs,
+    #[command(flatten)]
+    preamble: PreambleArgs,
+}
+
+#[derive(Parser, Debug)]
+struct FragmentsArgs {
+    /// Input source in the selected format.
+    input: Option<String>,
+    /// Read input bytes from this file instead of the positional argument.
+    #[arg(long, conflicts_with = "input")]
+    input_file: Option<PathBuf>,
+    /// Input format: tex, ast-json, mathml, unicodemath, typst-math, omml, asciimath or auto.
+    #[arg(long, default_value = "tex")]
+    format: String,
+    /// Use display style at the root.
+    #[arg(long)]
+    display: bool,
+    /// Path to an OpenType math font.
+    #[arg(long)]
+    font: Option<PathBuf>,
     /// Emit the agent response envelope.
     #[arg(long)]
     json: bool,
@@ -1094,7 +1121,8 @@ fn run_capabilities(args: CapabilitiesArgs) -> ExitCode {
         .with_output("tex")
         .with_output("unicodemath")
         .with_output("omml")
-        .with_output("speech");
+        .with_output("speech")
+        .with_output("inline-fragments");
     if args.json {
         let result = match to_json_value(&capabilities) {
             Ok(value) => value,
@@ -1295,6 +1323,42 @@ fn run_measure(args: MeasureArgs) -> ExitCode {
         }
     }
     emit_success(result, Vec::new(), Vec::new(), args.json)
+}
+
+fn run_fragments(args: FragmentsArgs) -> ExitCode {
+    let engine = match build_engine_with_limits(&args.font, &args.limits) {
+        Ok(engine) => engine,
+        Err(error) => return setup_failure(error, args.json),
+    };
+    let preamble = match load_preamble(&args.preamble) {
+        Ok(preamble) => preamble,
+        Err(error) => return setup_failure(error, args.json),
+    };
+    let bytes = match read_input_bytes(&args.input, &args.input_file) {
+        Ok(bytes) => bytes,
+        Err(error) => return setup_failure(error, args.json),
+    };
+    let format = match parse_format_arg(&args.format) {
+        Ok(format) => format,
+        Err(error) => return setup_failure(error, args.json),
+    };
+    let request = with_wrap(
+        request_options(format, args.display, preamble.as_ref(), None),
+        None,
+    );
+    let fragments = match engine.layout_inline_fragments_request(&bytes, &request) {
+        Ok(fragments) => fragments,
+        Err(error) => {
+            return fail_agent_with_preamble(
+                &error,
+                Some(format.as_str()),
+                args.json,
+                preamble.as_ref(),
+            );
+        }
+    };
+    let diagnostics = fragments.warnings.clone();
+    emit_success(fragments, diagnostics, Vec::new(), args.json)
 }
 
 fn parse_export_format_arg(value: &str) -> Result<TextExportFormat, SetupError> {
@@ -2593,6 +2657,7 @@ fn main() -> ExitCode {
         Command::Validate(args) => run_validate(args),
         Command::Inspect(args) => run_inspect(args),
         Command::Measure(args) => run_measure(args),
+        Command::Fragments(args) => run_fragments(args),
         Command::Render(args) => run_render(args),
         Command::Export(args) => run_export(args),
         Command::Speech(args) => run_speech(args),

@@ -187,6 +187,21 @@ fn tool_definitions() -> Value {
             }
         },
         {
+            "name": "fragments",
+            "description": "Lay out an inline formula as self-contained breakable fragments with gaps and break priorities.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "input": { "type": "string" },
+                    "input_file": { "type": "string" },
+                    "format": { "type": "string" },
+                    "display": { "type": "boolean" },
+                    "font": { "type": "string" },
+                    "limits": { "type": "object" }
+                }
+            }
+        },
+        {
             "name": "render",
             "description": "Render an expression to an artifact and return deterministic metadata.",
             "inputSchema": {
@@ -254,7 +269,14 @@ fn tool_definitions() -> Value {
                 .to_string();
             if matches!(
                 name.as_str(),
-                "parse" | "validate" | "inspect" | "measure" | "render" | "hash" | "verify"
+                "parse"
+                    | "validate"
+                    | "inspect"
+                    | "measure"
+                    | "fragments"
+                    | "render"
+                    | "hash"
+                    | "verify"
             ) && let Some(properties) = tool
                 .pointer_mut("/inputSchema/properties")
                 .and_then(Value::as_object_mut)
@@ -331,6 +353,7 @@ fn call_tool(name: &str, args: &Map<String, Value>, root: &Path) -> ResponseEnve
         "validate" => tool_validate(args, root),
         "inspect" => tool_inspect(args, root),
         "measure" => tool_measure(args, root),
+        "fragments" => tool_fragments(args, root),
         "render" => tool_render(args, root),
         "hash" => tool_hash(args, root),
         "verify" => tool_verify(args, root),
@@ -1035,6 +1058,51 @@ fn tool_measure(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Valu
             object.insert("pixels".to_string(), pixels);
         }
     }
+    ResponseEnvelope::success(value, Vec::new(), Vec::new())
+}
+
+fn tool_fragments(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
+    let context = match make_engine(args, root, true) {
+        Ok(context) => context,
+        Err(envelope) => return *envelope,
+    };
+    let bytes = match read_input(args, root) {
+        Ok(bytes) => bytes,
+        Err(error) => return host_error_envelope(error),
+    };
+    let format = match parse_format(args) {
+        Ok(format) => format,
+        Err(message) => return invalid_envelope(message),
+    };
+    let display = match optional_bool(args, "display", false) {
+        Ok(display) => display,
+        Err(message) => return invalid_envelope(message),
+    };
+    let preamble = match read_preamble(args, root) {
+        Ok(preamble) => preamble,
+        Err(error) => return host_error_envelope(error),
+    };
+    let request = layout_request_options(
+        format,
+        display,
+        preamble.as_ref(),
+        context.request_limits.clone(),
+        None,
+        None,
+    );
+    let fragments = match context
+        .engine
+        .layout_inline_fragments_request(&bytes, &request)
+    {
+        Ok(fragments) => fragments,
+        Err(error) => {
+            return error_envelope_with_preamble(&error, Some(format.as_str()), preamble.as_ref());
+        }
+    };
+    let value = match to_value(&fragments) {
+        Ok(value) => value,
+        Err(message) => return invalid_envelope(message),
+    };
     ResponseEnvelope::success(value, Vec::new(), Vec::new())
 }
 

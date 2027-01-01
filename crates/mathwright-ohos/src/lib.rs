@@ -1040,7 +1040,8 @@ fn build_capabilities(engine: &Engine) -> mathwright_core::Capabilities {
         .with_output("tex")
         .with_output("unicodemath")
         .with_output("omml")
-        .with_output("speech");
+        .with_output("speech")
+        .with_output("inline-fragments");
     capabilities.thread_model = mathwright_core::ThreadModel {
         parallel_calls: true,
         serialized_access: true,
@@ -1371,6 +1372,34 @@ impl MathwrightEngine {
                 "warnings": output.warnings,
             });
             let limit = effective_limits(&options, &engine).max_output_bytes;
+            check_value_output(&value, limit)?;
+            Ok(value)
+        })();
+        result.map_err(|info| error_from_info(&env, info, Some(&input), preamble.as_deref()))
+    }
+
+    /// Lays out any input format as self-contained breakable inline fragments.
+    #[napi(js_name = "inlineFragments")]
+    pub fn inline_fragments(
+        &self,
+        env: Env,
+        input: String,
+        format: Option<String>,
+        opts: Option<LayoutOptions>,
+    ) -> Result<serde_json::Value> {
+        let mut preamble: Option<String> = None;
+        let result = (|| -> CoreResult<serde_json::Value> {
+            let engine = lock_engine(&self.engine)?;
+            let options = parse_host_options(opts.as_ref(), engine.limits())?;
+            options.reject_wrap("inlineFragments")?;
+            preamble = options.preamble.clone();
+            let format = resolve_format(format.as_deref(), &options, InputFormat::Tex)?;
+            let request = options.layout_request(format);
+            let fragments = engine
+                .layout_inline_fragments_request(input.as_bytes(), &request)
+                .map_err(|error| math_error(&error))?;
+            let limit = effective_limits(&options, &engine).max_output_bytes;
+            let value = to_json_value_checked(&fragments, limit)?;
             check_value_output(&value, limit)?;
             Ok(value)
         })();

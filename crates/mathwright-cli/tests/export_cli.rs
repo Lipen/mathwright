@@ -151,3 +151,21 @@ fn export_command_reports_structured_failures() {
     assert_eq!(parse_error["diagnostics"][0]["code"], "parse");
     assert_eq!(parse_error["diagnostics"][0]["span"]["start"], 5);
 }
+
+#[test]
+fn fragments_command_returns_breakable_inline_fragments() {
+    let plain = run(&["fragments", "a+b=c"]);
+    assert!(plain.status.success());
+    let plain = stdout_json(&plain);
+    assert_eq!(plain["schema_version"], "inline-fragments/1");
+    assert_eq!(plain["fragments"].as_array().unwrap().len(), 5);
+    assert_eq!(plain["gaps"][0]["break_before"], "good");
+    assert_eq!(plain["gaps"][2]["break_before"], "priority");
+
+    let json = run(&["fragments", "a+b=c", "--json"]);
+    assert!(json.status.success());
+    let json = stdout_json(&json);
+    assert_eq!(json["schema_version"], "agent-response/1");
+    assert_eq!(json["ok"], true);
+    assert_eq!(json["result"]["schema_version"], "inline-fragments/1");
+}

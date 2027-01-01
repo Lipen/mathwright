@@ -455,6 +455,44 @@ public final class MathwrightEngine: @unchecked Sendable {
         }
     }
 
+    /// Lays out UTF-8 input as self-contained breakable inline fragments.
+    public func inlineFragments(
+        _ input: String,
+        options: RequestOptions = RequestOptions()
+    ) throws -> InlineFragmentsResult {
+        try NativeSupport.validateCString(input, label: "input")
+        return try inlineFragments(Data(input.utf8), options: options, source: input)
+    }
+
+    /// Lays out input bytes as self-contained breakable inline fragments.
+    public func inlineFragments(
+        _ data: Data,
+        options: RequestOptions = RequestOptions()
+    ) throws -> InlineFragmentsResult {
+        try inlineFragments(data, options: options, source: nil)
+    }
+
+    private func inlineFragments(
+        _ data: Data,
+        options: RequestOptions,
+        source: String?
+    ) throws -> InlineFragmentsResult {
+        try NativeSupport.validateInput(data)
+        return try withOpenHandle { handle in
+            let json = try NativeSupport.inlineFragmentsJson(
+                handle: handle,
+                data: data,
+                options: options,
+                source: source
+            )
+            return try NativeSupport.decodeJSON(
+                InlineFragmentsResult.self,
+                text: json,
+                format: options.format
+            )
+        }
+    }
+
     /// Lays out a TeX formula into an owned Scene.
     public func layout(_ tex: String, options: LayoutOptions = LayoutOptions()) throws -> MathwrightScene {
         try layout(tex, options: RequestOptions(layout: options))

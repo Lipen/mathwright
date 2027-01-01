@@ -60,7 +60,7 @@ public final class AndroidHostUnitTest {
             String json = engine.capabilities().json();
             assertTrue(json.contains("\"schema_version\":\"capabilities/1\""));
             assertTrue(json.contains("\"host\":\"android-jni\""));
-            assertTrue(json.contains("\"outputs\":[\"svg\",\"rgba\",\"canvas-commands\",\"mathml\",\"tex\",\"unicodemath\",\"omml\",\"speech\"]"));
+            assertTrue(json.contains("\"outputs\":[\"svg\",\"rgba\",\"canvas-commands\",\"mathml\",\"tex\",\"unicodemath\",\"omml\",\"speech\",\"inline-fragments\"]"));
             assertTrue(json.contains("\"serialized_access\":true"));
             assertFalse(json.contains("\"features\""));
             assertFalse(json.contains("\"operations\""));
@@ -152,6 +152,10 @@ public final class AndroidHostUnitTest {
             assertTrue(speechResult.warnings().isEmpty());
             assertTrue(exported.contains("\"format\":\"tex\""));
             assertTrue(exported.contains("\\frac{a + b}{c}"));
+            String fragments = engine.inlineFragments("a+b=c", RequestOptions.DEFAULT);
+            assertTrue(fragments.contains("\"schema_version\":\"inline-fragments/1\""));
+            assertTrue(fragments.contains("\"break_before\":\"priority\""));
+            assertTrue(fragments.contains("\"paths\""));
             String regions = engine.sourceRegions("\\frac{a+b}{c}", RequestOptions.DEFAULT);
             assertTrue(regions.contains("\"regions\""));
             assertTrue(regions.contains("\"role\":\"row\""));

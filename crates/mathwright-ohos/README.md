@@ -41,6 +41,7 @@ console.log(result.svg, result.warnings);
 - `RequestOptions` supports `display`, `format`, request-scoped `preamble`, partial `limits` and `inspect` filters. `LayoutOptions` extends it with `wrapWidth`, `wrapAlign` and render or draw options such as `colorMode`, `background`, `units` and `paint`; non-layout operations reject wrap settings.
 - `renderSvg` returns `{ svg, warnings }` and `renderMathMl` returns `{ mathml, warnings }`.
 - `exportText(input, target, opts)` returns `{ text, format, losses, warnings }` for canonical TeX, UnicodeMath or OMML text, and `speech(input, opts)` returns `{ text, document, warnings }` with a `speech/1` plan and basic English text.
+- `inlineFragments(input, format, opts)` returns `inline-fragments/1` with self-contained breakable root-row fragments, gaps and break priorities; the host owns paragraph line breaking.
 - `renderRgba` returns `{ width, height, row_stride, pixel_format, color_space, premultiplied, data, warnings }` with straight RGBA bytes.
 - Pass `result.data.buffer` to `image.createPixelMap` with `PixelMapPixelFormat.RGBA_8888` and `AlphaType.UNPREMUL`.
 - `renderPngDataUri` returns `{ dataUri, warnings }`, and `sceneToCommands` returns `draw-commands/1` paths for `Path2D`.
@@ -56,6 +57,6 @@ console.log(result.svg, result.warnings);
 - Async cancellation is host-local with `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"` and `stage = "host"`.
 
 The module stays loaded for the whole process because OpenHarmony emulated TLS crashes on `dlclose`, and `dispose()` clears caches only.
-Capabilities expose only shared contract fields, advertise `svg`, `png`, `rgba`, `canvas-commands`, `mathml`, `tex`, `unicodemath`, `omml` and `speech` outputs, `limitsProfiles()` returns `default` and `untrusted`, and inspection returns `document`, `model`, `fonts` and `diagnostics`.
+Capabilities expose only shared contract fields, advertise `svg`, `png`, `rgba`, `canvas-commands`, `mathml`, `tex`, `unicodemath`, `omml`, `speech` and `inline-fragments` outputs, `limitsProfiles()` returns `default` and `untrusted`, and inspection returns `document`, `model`, `fonts` and `diagnostics`.
 
 See [embed on OpenHarmony](https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/) and [platform adapters](https://lipen.github.io/mathwright/docs/explanation/platform-adapters/).

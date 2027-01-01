@@ -464,6 +464,27 @@ public final class MathwrightEngine implements AutoCloseable {
         }
     }
 
+    /** Lays out UTF-8 input as self-contained breakable inline fragments JSON. */
+    public String inlineFragments(String input, RequestOptions options) throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(options, "options");
+        return inlineFragments(input.getBytes(StandardCharsets.UTF_8), options);
+    }
+
+    /** Lays out input bytes as self-contained breakable inline fragments JSON. */
+    public synchronized String inlineFragments(byte[] input, RequestOptions options)
+            throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(options, "options");
+        ensureOpen();
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment outPtr = arena.allocate(ValueLayout.ADDRESS);
+            MemorySegment outLen = arena.allocate(ValueLayout.JAVA_LONG);
+            int status = binding.inlineFragmentsJson(handle, options, input, outPtr, outLen);
+            return finishJson(status, outPtr, outLen, input);
+        }
+    }
+
     /** Lays out a TeX formula into an owned Scene. */
     public MathwrightScene layout(String tex, LayoutOptions options) throws MathwrightException {
         Objects.requireNonNull(tex, "tex");

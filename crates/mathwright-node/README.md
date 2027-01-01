@@ -40,7 +40,7 @@ console.log(svg, warnings);
 | Area | Methods |
 |---|---|
 | Parse and inspect | `parse`, `validate`, `inspect`, `measure` |
-| Layout and Canvas | `layout`, `sceneToCommands` |
+| Layout and Canvas | `layout`, `inlineFragments`, `sceneToCommands` |
 | Render | `renderSvg`, `renderMathMl`, `renderRgba`, `renderPdf` |
 | Text and speech | `exportText`, `speech` |
 | Fonts | `registerFont`, `registerTextFont`, `setDefaultMathFont`, `setDefaultTextFont`, `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks`, `fonts` |
@@ -48,7 +48,7 @@ console.log(svg, warnings);
 
 Convenience methods default to `tex`.
 Pass `format` to use `typst-math`, `mathml`, `unicodemath`, `asciimath`, `omml`, `ast-json` or `auto`.
-`RequestOptions` covers `format`, `display`, `preamble`, partial request-scoped `limits` and `inspect` filters, while `LayoutOptions` adds `wrapWidth`, `wrapAlign` and render or draw settings such as `colorMode`, `background`, `units`, `paint` and `viewport`. Non-layout operations reject wrap settings.
+`RequestOptions` covers `format`, `display`, `preamble`, partial request-scoped `limits` and `inspect` filters, while `LayoutOptions` adds `wrapWidth`, `wrapAlign` and render or draw settings such as `colorMode`, `background`, `units`, `paint` and `viewport`. Non-layout operations reject wrap settings, and `inlineFragments` also rejects wrap settings.
 Request overrides do not mutate engine state.
 The module also exports `version()`, `abiVersion()` and `parseMathwrightError(error)`.
 
@@ -59,7 +59,7 @@ Use `parseMathwrightError(error)` to read normalized fields or legacy `MW:` mess
 
 ## TypeScript
 
-`index.d.ts` declares typed inputs, options and results for capabilities, Math IR, inspection, measurements, validation, fonts, diagnostics and `draw-commands/1`.
+`index.d.ts` declares typed inputs, options and results for capabilities, Math IR, inspection, measurements, validation, fonts, diagnostics, `draw-commands/1` and `inline-fragments/1`.
 For host-controlled layout, compose `measure` with `sceneToCommands` using `units: 'em'` and `paint: 'theme'`.
 The two payloads agree on geometry and draw commands contain no glyph ids.
 See [compose formulas in paragraphs](https://lipen.github.io/mathwright/docs/how-to/compose-formulas-in-paragraphs/).

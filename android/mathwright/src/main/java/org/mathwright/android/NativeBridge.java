@@ -202,6 +202,16 @@ final class NativeBridge {
             int wrapAlign,
             byte[] input);
 
+    static native String inlineFragmentsJson(
+            long engineHandle,
+            String format,
+            int display,
+            String preamble,
+            long[] limits,
+            double wrapWidth,
+            int wrapAlign,
+            byte[] input);
+
     static native String sourceRegionsJson(
             long engineHandle,
             String format,

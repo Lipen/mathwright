@@ -107,6 +107,7 @@ fn mcp_initializes_lists_tools_and_returns_shared_envelopes() {
             "validate",
             "inspect",
             "measure",
+            "fragments",
             "render",
             "hash",
             "verify"
@@ -367,7 +368,14 @@ fn mcp_preamble_inline_file_precedence_and_error_envelope() {
             has_preamble,
             matches!(
                 name,
-                "parse" | "validate" | "inspect" | "measure" | "render" | "hash" | "verify"
+                "parse"
+                    | "validate"
+                    | "inspect"
+                    | "measure"
+                    | "fragments"
+                    | "render"
+                    | "hash"
+                    | "verify"
             ),
             "preamble schema fields on tool {name}"
         );
@@ -460,4 +468,22 @@ fn mcp_host_errors_keep_codes_and_server_stays_alive() {
     let version = envelope(4);
     assert_eq!(responses[4]["result"]["isError"], false);
     assert_eq!(version["ok"], true);
+}
+
+#[test]
+fn mcp_fragments_returns_breakable_inline_fragments() {
+    let messages = vec![tool_call(
+        1,
+        "fragments",
+        json!({ "input": "a+b=c", "format": "tex" }),
+    )];
+    let responses = run_protocol(&messages);
+    let payload = responses[0]["result"]["content"][0]["text"]
+        .as_str()
+        .map(|text| serde_json::from_str::<Value>(text).unwrap())
+        .unwrap();
+    assert_eq!(payload["ok"], true);
+    assert_eq!(payload["result"]["schema_version"], "inline-fragments/1");
+    assert_eq!(payload["result"]["fragments"].as_array().unwrap().len(), 5);
+    assert_eq!(payload["result"]["gaps"][2]["break_before"], "priority");
 }

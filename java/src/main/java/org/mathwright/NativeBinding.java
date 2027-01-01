@@ -202,6 +202,7 @@ final class NativeBinding {
     private final MethodHandle mwEngineExportTextJson;
     private final MethodHandle mwEngineSpeechJson;
     private final MethodHandle mwEngineSourceRegionsJson;
+    private final MethodHandle mwEngineInlineFragmentsJson;
     private final MethodHandle mwSceneDestroy;
     private final MethodHandle mwSceneMetrics;
     private final MethodHandle mwSceneItemCount;
@@ -320,6 +321,9 @@ final class NativeBinding {
                 FunctionDescriptor.of(i32, address, address, address, sizeT, address, address));
         this.mwEngineSourceRegionsJson = downcall(
                 linker, lookup, "mw_engine_source_regions_json",
+                FunctionDescriptor.of(i32, address, address, address, sizeT, address, address));
+        this.mwEngineInlineFragmentsJson = downcall(
+                linker, lookup, "mw_engine_inline_fragments_json",
                 FunctionDescriptor.of(i32, address, address, address, sizeT, address, address));
         this.mwSceneDestroy = downcall(
                 linker, lookup, "mw_scene_destroy", FunctionDescriptor.ofVoid(address));
@@ -735,6 +739,26 @@ final class NativeBinding {
             MemorySegment inputSegment = allocateBytes(local, input);
             return callInt(
                     mwEngineSourceRegionsJson,
+                    engine,
+                    opts,
+                    inputSegment,
+                    (long) input.length,
+                    outPtr,
+                    outLen);
+        }
+    }
+
+    int inlineFragmentsJson(
+            MemorySegment engine,
+            RequestOptions options,
+            byte[] input,
+            MemorySegment outPtr,
+            MemorySegment outLen) {
+        try (Arena local = Arena.ofConfined()) {
+            MemorySegment opts = allocateRequestOptions(local, options);
+            MemorySegment inputSegment = allocateBytes(local, input);
+            return callInt(
+                    mwEngineInlineFragmentsJson,
                     engine,
                     opts,
                     inputSegment,

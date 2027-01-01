@@ -41,7 +41,7 @@ The package also contains the generated wasm-bindgen modules, `.wasm` binaries, 
 | Area | Methods |
 |---|---|
 | Parse and inspect | `parse`, `validate`, `inspect`, `measure` |
-| Layout and Canvas | `layout`, `sourceRegions`, `sceneToCommands` |
+| Layout and Canvas | `layout`, `sourceRegions`, `inlineFragments`, `sceneToCommands` |
 | Partial input | `layoutPartial`, `renderSvgPartial` |
 | Render | `renderSvg`, `renderMathMl`, `renderRgba`, `renderPdf` |
 | Text export | `exportText` |
@@ -52,6 +52,7 @@ The package also contains the generated wasm-bindgen modules, `.wasm` binaries, 
 - Request options support `display`, `preamble`, partial request-scoped `limits`, `inspect` filters and render settings such as `colorMode`, `background`, `units`, `paint` and `viewport`.
 - `layoutPartial` and `renderSvgPartial` opt into unfinished end-of-input TeX and Typst math with `complete` and `incomplete` markers using UTF-16 `span` and UTF-8 `byte_span`. `renderSvgPartial` also returns `width`, `ascent` and `descent` in `em` for one-call live previews.
 - `sourceRegions(input, opts)` returns opt-in absolute source regions with `block_id`, `ir_node`, `role`, `depth`, UTF-16 `span`, UTF-8 `byte_span` and `bounds` in scene `em`.
+- `inlineFragments(input, format, opts)` returns `inline-fragments/1` with self-contained breakable root-row fragments, local metrics, draw-command paths, UTF-8 source spans, gaps and break priorities; the host owns paragraph line breaking and wrap options are rejected.
 - Zero is a literal limit and changing limits clears the cache.
 - `renderSvg` returns `{ svg, warnings }`, `renderMathMl` returns `{ mathml, warnings }`, `renderRgba` returns raster metadata with `data`, and `renderPdf` returns PDF bytes.
 - `exportText(input, target, opts)` accepts `tex`, `unicodemath` or `omml` and returns `{ text, format, losses, warnings }` for any input format.

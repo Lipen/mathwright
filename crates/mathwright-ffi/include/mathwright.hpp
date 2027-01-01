@@ -997,6 +997,17 @@ public:
         return detail::take_string(data, size);
     }
 
+    /// Lays out input as self-contained breakable inline fragments in JSON.
+    std::string inline_fragments_json(std::string_view input, const RequestOptions& options = {}) {
+        detail::RequestOptionsHolder holder(options);
+        uint8_t* data = nullptr;
+        size_t size = 0;
+        mw_status status = mw_engine_inline_fragments_json(
+            handle_, holder.ptr(), detail::bytes(input), input.size(), &data, &size);
+        detail::check(status, input);
+        return detail::take_string(data, size);
+    }
+
     /// Parses input and returns the parsed JSON envelope.
     std::string parse_json(std::string_view input, const RequestOptions& options = {}) {
         detail::RequestOptionsHolder holder(options);

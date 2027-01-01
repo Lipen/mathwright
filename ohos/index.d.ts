@@ -263,6 +263,41 @@ export interface Inspection {
   pagination?: Record<string, unknown>;
 }
 
+export interface InlineFragmentPath {
+  d: string;
+  fill?: string;
+  stroke?: string;
+  stroke_width?: number;
+}
+
+export interface InlineFragment {
+  index: number;
+  span?: SourceSpan;
+  width: number;
+  ascent: number;
+  descent: number;
+  baseline: number;
+  paths: InlineFragmentPath[];
+}
+
+export interface InlineGap {
+  after: number;
+  width: number;
+  break_before: "forbidden" | "allowed" | "good" | "priority";
+}
+
+export interface InlineFragments {
+  schema_version: string;
+  units: "em";
+  paint: "theme";
+  width: number;
+  ascent: number;
+  descent: number;
+  fragments: InlineFragment[];
+  gaps: InlineGap[];
+  warnings: Diagnostic[];
+}
+
 export interface Measurements {
   schema_version: string;
   units: string;
@@ -326,6 +361,7 @@ export interface SchemaVersions {
   diagnostic: string;
   measurements: string;
   draw_commands: string;
+  inline_fragments: string;
   parsed_input: string;
   inspection: string;
   validation: string;
@@ -435,6 +471,7 @@ export class MathwrightEngine {
     opts?: RequestOptions,
   ): ValidationReport;
   layout(input: string, opts?: LayoutOptions): SceneInfo;
+  inlineFragments(input: string, format?: string, opts?: LayoutOptions): InlineFragments;
   sceneToCommands(
     input: string,
     opts?: LayoutOptions,

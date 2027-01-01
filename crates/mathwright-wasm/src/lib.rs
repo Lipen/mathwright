@@ -1034,7 +1034,8 @@ impl MathwrightEngine {
             .with_output("mathml")
             .with_output("tex")
             .with_output("unicodemath")
-            .with_output("omml");
+            .with_output("omml")
+            .with_output("inline-fragments");
         capabilities.thread_model = mathwright_core::ThreadModel {
             parallel_calls: false,
             serialized_access: true,
@@ -1147,6 +1148,30 @@ impl MathwrightEngine {
             },
             limit,
         )
+    }
+
+    /// Lays out any input format as self-contained breakable inline fragments.
+    #[wasm_bindgen(js_name = "inlineFragments", unchecked_return_type = "InlineFragments")]
+    pub fn inline_fragments(
+        &self,
+        input: &str,
+        format: Option<String>,
+        opts: Option<JsValue>,
+    ) -> Result<JsValue, JsValue> {
+        let options = parse_host_options(opts, self.engine.limits())?;
+        if options.wrap.is_some() {
+            return Err(invalid_argument(
+                "inlineFragments does not support wrapWidth or wrapAlign",
+            ));
+        }
+        let format = resolve_format(format, &options, InputFormat::Tex)?;
+        let request = options.layout_request(format);
+        let fragments = self
+            .engine
+            .layout_inline_fragments_request(input.as_bytes(), &request)
+            .map_err(|error| throw_error(&error, Some(input), options.preamble.as_deref()))?;
+        let limit = effective_limits(&options, &self.engine).max_output_bytes;
+        to_js_value_checked(&fragments, limit)
     }
 
     /// Opt-in: lays out any input format and returns absolute source regions in em.

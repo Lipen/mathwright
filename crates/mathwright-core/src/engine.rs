@@ -666,6 +666,11 @@ impl Engine {
         input: &[u8],
         options: &LayoutRequestOptions,
     ) -> Result<InlineFragments, MathwrightError> {
+        if options.wrap.is_some() {
+            return Err(MathwrightError::invalid_argument(
+                "inline fragments layout does not support wrap",
+            ));
+        }
         let request = &options.request;
         let limits = self.effective_limits(request);
         let preamble = self.effective_preamble(request, &limits)?;

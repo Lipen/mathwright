@@ -212,7 +212,10 @@ pub fn capabilities_for_host(
     {
         capabilities = capabilities.with_output("canvas-commands");
     }
-    capabilities = capabilities.with_output("mathml").with_output("json");
+    capabilities = capabilities
+        .with_output("mathml")
+        .with_output("json")
+        .with_output("inline-fragments");
     capabilities
 }
 

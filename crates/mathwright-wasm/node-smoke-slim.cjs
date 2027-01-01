@@ -38,12 +38,12 @@ check(
 );
 check(
   JSON.stringify(slimCapabilities.outputs) ===
-    JSON.stringify(['mathml', 'svg', 'canvas-commands', 'tex', 'unicodemath', 'omml']),
+    JSON.stringify(['mathml', 'svg', 'canvas-commands', 'tex', 'unicodemath', 'omml', 'inline-fragments']),
   'slim omits pdf and rgba from outputs in contract order',
 );
 check(
   JSON.stringify(fullCapabilities.outputs) ===
-    JSON.stringify(['mathml', 'svg', 'pdf', 'rgba', 'canvas-commands', 'tex', 'unicodemath', 'omml']),
+    JSON.stringify(['mathml', 'svg', 'pdf', 'rgba', 'canvas-commands', 'tex', 'unicodemath', 'omml', 'inline-fragments']),
   'full outputs keep the existing contract order',
 );
 check(typeof slim.renderPdf === 'undefined', 'slim has no renderPdf');
@@ -52,6 +52,12 @@ check(typeof slim.renderSvg === 'function', 'slim has renderSvg');
 check(typeof slim.renderMathMl === 'function', 'slim has renderMathMl');
 check(typeof slim.exportText === 'function', 'slim has exportText');
 check(typeof slim.sceneToCommands === 'function', 'slim has sceneToCommands');
+check(typeof slim.inlineFragments === 'function', 'slim has inlineFragments');
+check(
+  JSON.stringify(full.inlineFragments('a+b=c', 'tex')) ===
+    JSON.stringify(slim.inlineFragments('a+b=c', 'tex')),
+  'inlineFragments parity between full and slim',
+);
 
 check(slim.parse('x^2', 'tex', null).format === 'tex', 'slim parses tex');
 check(

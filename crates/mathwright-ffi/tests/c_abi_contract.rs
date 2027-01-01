@@ -9,8 +9,8 @@ use mathwright_ffi::{
     MW_COLOR_MODE_RESOLVED, mw_buf_free, mw_draw_options_init, mw_draw_options_t,
     mw_engine_add_text_font_fallback, mw_engine_capabilities_json, mw_engine_create,
     mw_engine_destroy, mw_engine_export_text_json, mw_engine_fonts_json,
-    mw_engine_inspect_json_filtered, mw_engine_layout_input, mw_engine_measure_json,
-    mw_engine_options_init, mw_engine_parse_json, mw_engine_register_font,
+    mw_engine_inline_fragments_json, mw_engine_inspect_json_filtered, mw_engine_layout_input,
+    mw_engine_measure_json, mw_engine_options_init, mw_engine_parse_json, mw_engine_register_font,
     mw_engine_register_text_font, mw_engine_render_mathml, mw_engine_set_limits_profile,
     mw_engine_set_text_font_fallbacks, mw_engine_source_regions_json, mw_engine_speech_json,
     mw_engine_validate_json, mw_inspection_filter_init, mw_inspection_filter_t, mw_limits_init,
@@ -200,6 +200,40 @@ fn c_abi_roundtrips_request_fonts_render_commands_and_errors() {
         assert_eq!(speech["document"]["schema_version"], "speech/1");
         assert!(!speech["text"].as_str().unwrap().is_empty());
         assert_eq!(speech["warnings"], serde_json::json!([]));
+
+        let mut fragments_json = ptr::null_mut();
+        let mut fragments_len = 0;
+        assert_eq!(
+            mw_engine_inline_fragments_json(
+                engine,
+                &request,
+                input.as_ptr(),
+                input.len(),
+                &mut fragments_json,
+                &mut fragments_len
+            ),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        let fragments = take_json(fragments_json, fragments_len);
+        assert_eq!(fragments["schema_version"], "inline-fragments/1");
+        assert_eq!(fragments["fragments"].as_array().unwrap().len(), 3);
+        assert_eq!(fragments["gaps"][0]["break_before"], "good");
+
+        let mut wrapped_request = request;
+        wrapped_request.wrap_width = 8.0;
+        let mut rejected = ptr::null_mut();
+        let mut rejected_len = 0;
+        assert_eq!(
+            mw_engine_inline_fragments_json(
+                engine,
+                &wrapped_request,
+                input.as_ptr(),
+                input.len(),
+                &mut rejected,
+                &mut rejected_len
+            ),
+            mathwright_ffi::mw_status::MW_ERR_INVALID_ARGUMENT
+        );
 
         let mut scene = ptr::null_mut();
         assert_eq!(
@@ -425,7 +459,7 @@ fn c_abi_roundtrips_request_fonts_render_commands_and_errors() {
         assert!(capabilities.get("operations").is_none());
         assert!(capabilities.get("deviations").is_none());
         let outputs = capabilities["outputs"].as_array().unwrap();
-        for output in ["tex", "unicodemath", "omml", "speech"] {
+        for output in ["tex", "unicodemath", "omml", "speech", "inline-fragments"] {
             assert!(outputs.contains(&serde_json::Value::from(output)));
         }
         let profiles = capabilities["limits_profiles"].as_array().unwrap();

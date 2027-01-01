@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use mathwright_core::{
-    Engine, InlineBreakPriority, InputFormat, LayoutRequestOptions, RequestOptions,
+    Engine, InlineBreakPriority, InputFormat, LayoutRequestOptions, RequestOptions, WrapOptions,
 };
 use mathwright_font::FontData;
 
@@ -162,4 +162,19 @@ fn empty_formula_produces_empty_geometry() {
     assert_eq!(fragments.descent, 0.0);
     assert_eq!(fragments.fragments.len(), 1);
     assert!(fragments.fragments[0].paths.is_empty());
+}
+
+#[test]
+fn fragments_reject_display_wrap_options() {
+    let engine = engine_with_lm();
+    let mut options =
+        LayoutRequestOptions::from_request(RequestOptions::new().with_format(InputFormat::Tex));
+    options.wrap = Some(WrapOptions::from_em(8.0).unwrap());
+    let error = engine
+        .layout_inline_fragments_request(b"a+b", &options)
+        .expect_err("fragments must reject wrap");
+    assert!(matches!(
+        error,
+        mathwright_core::MathwrightError::InvalidArgument { .. }
+    ));
 }

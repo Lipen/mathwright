@@ -64,6 +64,13 @@ void run(const char* font_path) {
     require(speech.find("\"text\":\"") != std::string::npos && speech.find("\"warnings\"") != std::string::npos,
             "speech envelope");
 
+    std::string fragments = engine.inline_fragments_json("a+b=c");
+    require(fragments.find("\"schema_version\":\"inline-fragments/1\"") != std::string::npos,
+            "inline fragments schema");
+    require(fragments.find("\"break_before\":\"priority\"") != std::string::npos,
+            "inline fragments break priority");
+    require(fragments.find("\"paths\"") != std::string::npos, "inline fragments paths");
+
     engine.set_preamble("\\newcommand{\\R}{\\mathbb{R}}");
     require(engine.layout("\\R").metrics().width > 0.1, "preamble macro layout");
     bool invalid_preamble = false;

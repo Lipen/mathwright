@@ -225,6 +225,12 @@ public final class SmokeTests {
                     check(speech.contains("\"schema_version\":\"speech/1\""), "speech schema version");
                     check(speech.contains("\"text\":\""), "speech text");
                     check(speech.contains("\"warnings\""), "speech warnings");
+                    String fragments = engine.inlineFragments("a+b=c", RequestOptions.DEFAULT);
+                    check(fragments.contains("\"schema_version\":\"inline-fragments/1\""),
+                            "inline fragments schema version");
+                    check(fragments.contains("\"break_before\":\"priority\""),
+                            "inline fragments break priority");
+                    check(fragments.contains("\"paths\""), "inline fragments path data");
                     String regions = engine.sourceRegions("\\frac{a+b}{c}", RequestOptions.DEFAULT);
                     check(regions.contains("\"regions\""), "source regions list");
                     check(regions.contains("\"role\":\"row\""), "source regions role");

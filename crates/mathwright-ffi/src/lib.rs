@@ -1999,6 +1999,7 @@ fn host_capabilities(guard: &Engine, host: &str, android: bool) -> Capabilities 
         "unicodemath",
         "omml",
         "speech",
+        "inline-fragments",
     ] {
         capabilities = capabilities.with_output(output);
     }
@@ -2561,6 +2562,40 @@ pub unsafe extern "C" fn mw_engine_source_regions_json(
                     "warnings": output.warnings,
                     "regions": regions.regions,
                 }))
+            },
+        )
+    })
+}
+
+/// Lays out input as self-contained breakable inline fragments.
+///
+/// Returns `inline-fragments/1` JSON. Only the root row is split and nested constructs stay atomic.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_inline_fragments_json(
+    engine: *mut mw_engine,
+    opts: *const mw_request_options_t,
+    input: *const u8,
+    len: usize,
+    out_json: *mut *mut u8,
+    out_len: *mut usize,
+) -> mw_status {
+    guard_status(|| {
+        run_request_json(
+            engine,
+            opts,
+            input,
+            len,
+            out_json,
+            out_len,
+            "mw_engine_inline_fragments_json",
+            false,
+            |guard, bytes, options| {
+                let fragments = guard.layout_inline_fragments_request(bytes, options)?;
+                serde_json::to_value(fragments).map_err(|error| {
+                    MathwrightError::internal(format!(
+                        "inline fragment serialization failed: {error}"
+                    ))
+                })
             },
         )
     })

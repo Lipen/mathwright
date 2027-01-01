@@ -61,7 +61,7 @@ check(!('font_metrics' in capabilities.schemas), 'capabilities omits font_metric
 for (const field of ['operations', 'features', 'deviations', 'internal']) {
   check(!(field in capabilities), `capabilities omits ${field}`);
 }
-for (const output of ['mathml', 'tex', 'unicodemath', 'omml', 'speech']) {
+for (const output of ['mathml', 'tex', 'unicodemath', 'omml', 'speech', 'inline-fragments']) {
   check(capabilities.outputs.includes(output), `capabilities includes ${output} output`);
 }
 check(capabilities.schemas.speech === 'speech/1', 'capabilities speech schema');
@@ -121,6 +121,19 @@ check(measured.schema_version === 'measurements/1', 'measure schema version');
 check(measured.width > 0 && measured.ascent > 0, 'measure metrics');
 check(measured.baseline === measured.ascent, 'measure baseline equals ascent');
 check(!('layout_version' in measured), 'measure lacks layout_version');
+
+const fragments = engine.inlineFragments('a+b=c', 'tex');
+check(fragments.schema_version === 'inline-fragments/1', 'inline fragments schema');
+check(fragments.fragments.length === 5 && fragments.gaps.length === 4, 'inline fragments split root row');
+check(fragments.gaps[0].break_before === 'good' && fragments.gaps[2].break_before === 'priority', 'inline fragment break priorities');
+check(fragments.width > 0 && fragments.fragments[0].paths.length > 0, 'inline fragment paths and metrics');
+let fragmentWrapRejected = null;
+try {
+  engine.inlineFragments('a+b', 'tex', { display: true, wrapWidth: 8 });
+} catch (error) {
+  fragmentWrapRejected = error;
+}
+check(fragmentWrapRejected && fragmentWrapRejected.code === 'invalid_argument', 'inline fragments reject wrapWidth');
 
 const valid = engine.validate('x+1', 'tex');
 check(valid.valid === true && valid.schema_version === 'validation/1', 'validate valid');
