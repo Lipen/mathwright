@@ -37,7 +37,6 @@
 Тот же Math IR экспортируется в MathML Core, TeX, UnicodeMath, OMML и нейтральный план `speech/1`.
 Движку не нужны браузер, установка LaTeX, системные шрифты или метрики шрифтов платформы.
 Одна и та же формула, байты шрифта, опции и версия вёрстки дают побайтово идентичный вывод на Linux, macOS, Windows, Android, iOS, OpenHarmony и в WebAssembly.
-Проект также поставляет CLI, привязки для десктопа, мобильных платформ, веба и агентов, элемент `<mathwright-formula>`, Playground и документацию на двух языках.
 
 ## Быстрый старт
 
@@ -101,21 +100,21 @@ MathML Core сериализуется из Math IR, а TeX, UnicodeMath и OMML
 Mathwright отвечает за формульный слой.
 Текстовые экспорты, MathML, планы `speech/1` и цели рендеринга питают документные хосты, а компоновка страниц, выделение, OCR и TTS остаются в слоях хоста.
 
-## Покрытие платформ
+## Пакеты и хосты
 
-| Платформа | Артефакт | Подробности |
-|---|---|---|
-| Rust | Фасад `mathwright` и crates рабочей области | crates.io, MSRV 1.88, edition 2024 и опциональные возможности `svg`, `pdf`, `raster` и `speech` |
-| CLI | `mathwright-cli` со встроенным Latin Modern Math | crates.io, 16 команд для рендеринга, инспекции, экспорта, speech, проверки, golden-снимков, отчётов по корпусу и JSON для агентов |
-| C и C++ | Общая библиотека C ABI, сгенерированный `mathwright.h` и header-only обёртка C++17 | GitHub Releases для Linux x64 и arm64, Windows x64, macOS x64 и arm64, OpenHarmony arm64 и x64, а также пакеты CMake и pkg-config |
-| JVM | Библиотека для Java 22+ поверх Foreign Function and Memory API | один JAR для Java и Kotlin с нативной библиотекой под каждую платформу, CI на Linux x64, macOS arm64 и Windows x64 |
-| Apple | Swift-пакет с `MathwrightFFI.xcframework` | macOS 12+ и iOS 15+, Swift 5.9 и встроенный Latin Modern Math |
-| Android | AAR `org.mathwright.android` и опциональный AAR `mathwright-compose` | API 24+, arm64-v8a и x86_64, Java и Kotlin, `MathBlock`, `MathText`, `MathEditor` и TTS-помощник Reader в демке |
-| OpenHarmony | HAR `mathwright-ohos` с модулем N-API | ArkTS, arm64-v8a и x86_64 |
-| Браузер | `@mathwright/wasm` с полным входом, `/slim`, `/element` и `/ssr` | элемент `<mathwright-formula>` несёт Latin Modern Math, TypeScript-декларации, потоковую отрисовку и гидратацию |
-| Node.js | Нативный аддон `@mathwright/core` и бридж `mathwright` | Node.js 18+, Linux x64 и arm64, macOS x64 и arm64, Windows x64 и пять платформенных пакетов |
-| Десктоп | `mathwright-viewer` | десктопное приложение на eframe с экспортом SVG, PNG и PDF |
-| Агенты | `mathwright-mcp` и CLI `--json` | stdio JSON-RPC, `agent-response/1`, ограничение путей и профиль `untrusted` |
+| Пакет или артефакт | Что входит |
+|---|---|
+| `mathwright` | Rust-фасад для приложений и сервисов и меньшие crates рабочей области для своих фронтендов и бэкендов |
+| `mathwright-cli` | Бинарь командной строки на crates.io со встроенным Latin Modern Math |
+| C ABI и C++ | Общие библиотеки, `mathwright.h`, header-only обёртка C++17, пакеты CMake и pkg-config на GitHub Releases |
+| JVM | Библиотека для Java 22+ из `java/` поверх Foreign Function and Memory API для Java и Kotlin |
+| Apple | Swift-пакет с `MathwrightFFI.xcframework` для macOS 12+ и iOS 15+ |
+| Android | Базовый AAR и опциональный Compose AAR с `MathBlock`, `MathText` и `MathEditor` для API 24+ |
+| OpenHarmony | HAR `mathwright-ohos` с привязками ArkTS для arm64-v8a и x86_64 |
+| `@mathwright/wasm` | Корневой браузерный WASM, `/slim`, элемент `<mathwright-formula>` и Node SSR-помощник |
+| `@mathwright/core` | Нативный аддон Node.js для Linux, macOS и Windows с бридж-пакетом `mathwright` |
+| `mathwright-viewer` | Десктопный просмотрщик с экспортом SVG, PNG и PDF |
+| `mathwright-mcp` | Stdio MCP-сервер и JSON-конверты CLI `--json` для сценариев агентов |
 
 ## Конвейер
 
@@ -319,18 +318,10 @@ CLI и Rust API предоставляют одни и те же операци�
 Stdio-сервер `mathwright-mcp` оборачивает те же операции, ограничивает файловые пути каталогом из `MATHWRIGHT_MCP_ROOT` и по умолчанию использует профиль `untrusted`.
 Компактная карта документации для моделей лежит в [`llms.txt`](https://lipen.github.io/mathwright/llms.txt).
 
-## Инструменты и качество
+## Проверка
 
-В репозитории есть не только библиотека движка.
-
-| Область | Что входит |
-|---|---|
-| Интерактив | Playground, 11 живых демо, примеры галереи и документация на английском и русском |
-| Примеры и интеграции | Примеры кода для всех хостов, пример Markdown SSR с переиспользуемым плагином `remarkMathwright`, C++ смоук-проекты для CMake и Meson и Android-демка |
-| Контракты | Опубликованные JSON Schema для публичных контрактов, `capabilities/1`, `agent-response/1`, `measurements/1`, `fonts/1`, `inline-fragments/1`, `draw-commands/1` и `speech/1` |
-| Автоматизация | JSON-конверты CLI, MCP-сервер, `llms.txt`, SHA-256-метаданные артефактов, golden-снимки и проверка подмножеств шрифтов |
-| Надёжность | Фаззинг, бенчмарки Criterion, модель жизненного цикла Stateright, проверки Kani для чистых предикатов и общих проб лимитов и проверки Miri для выбранных контрактных тестов |
-| Релизный конвейер | CI на Linux, macOS и Windows и публикация в crates.io, npm, C ABI-архивах, Android AAR, Apple-пакете, OpenHarmony HAR и GitHub Releases |
+Репозиторий проверяет в CI детерминированные снимки Scene, SVG, PDF, PNG и команд отрисовки, совпадение подмножеств шрифтов по корпусу, детерминизм вёрстки и границы unsafe.
+Движок покрывают фаззинг, бенчмарки Criterion, модель жизненного цикла Stateright, проверки Kani для чистых предикатов и общих проб лимитов и выбранные тесты Miri.
 
 ## Как Mathwright сравнивается
 

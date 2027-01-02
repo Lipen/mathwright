@@ -37,7 +37,6 @@ It parses TeX, Typst math, MathML Core, UnicodeMath, AsciiMath, OMML and AST JSO
 The same Math IR exports MathML Core, TeX, UnicodeMath, OMML and a neutral `speech/1` plan.
 The engine needs no browser, LaTeX installation, system fonts or platform font metrics.
 The same formula, font bytes, options and layout version produce byte-identical output on Linux, macOS, Windows, Android, iOS, OpenHarmony and WebAssembly.
-The project also ships a CLI, bindings for desktop, mobile, web and agents, the `<mathwright-formula>` element, a Playground and bilingual documentation.
 
 ## Quick start
 
@@ -101,21 +100,21 @@ Every surface reports structured diagnostics, shared status codes, limits profil
 Mathwright owns the formula layer.
 Text exports, MathML, `speech/1` plans and render targets feed document hosts, while page composition, selection, OCR and TTS stay in host layers.
 
-## Platform coverage
+## Packages and hosts
 
-| Platform | Artifact | Details |
-|---|---|---|
-| Rust | `mathwright` facade and workspace crates | crates.io, MSRV 1.88, edition 2024 and optional `svg`, `pdf`, `raster` and `speech` features |
-| CLI | `mathwright-cli` with bundled Latin Modern Math | crates.io, 16 commands for rendering, inspection, export, speech, verification, golden snapshots, corpus reports and agent JSON |
-| C and C++ | C ABI shared library, generated `mathwright.h` and header-only C++17 wrapper | GitHub Releases for Linux x64 and arm64, Windows x64, macOS x64 and arm64 and OpenHarmony arm64 and x64, plus CMake and pkg-config packages |
-| JVM | Java 22+ library over the Foreign Function and Memory API | one JAR for Java and Kotlin with the native library packaged per platform, CI on Linux x64, macOS arm64 and Windows x64 |
-| Apple | Swift package with `MathwrightFFI.xcframework` | macOS 12+ and iOS 15+, Swift 5.9 and bundled Latin Modern Math |
-| Android | `org.mathwright.android` AAR and optional `mathwright-compose` AAR | API 24+, arm64-v8a and x86_64, Java and Kotlin, `MathBlock`, `MathText`, `MathEditor` and the demo Reader TTS helper |
-| OpenHarmony | `mathwright-ohos` HAR with N-API module | ArkTS, arm64-v8a and x86_64 |
-| Browser | `@mathwright/wasm` with full, `/slim`, `/element` and `/ssr` entries | the `<mathwright-formula>` element bundles Latin Modern Math and ships TypeScript declarations, streaming and hydration |
-| Node.js | `@mathwright/core` native addon and `mathwright` bridge | Node.js 18+, Linux x64 and arm64, macOS x64 and arm64, Windows x64 and five platform packages |
-| Desktop | `mathwright-viewer` | eframe desktop application with SVG, PNG and PDF export |
-| Agents | `mathwright-mcp` and CLI `--json` | stdio JSON-RPC, `agent-response/1`, path confinement and the `untrusted` profile |
+| Package or artifact | What it ships |
+|---|---|
+| `mathwright` | Rust facade for applications and services, with smaller workspace crates for custom frontends and backends |
+| `mathwright-cli` | Command-line binary on crates.io with bundled Latin Modern Math |
+| C ABI and C++ | Shared libraries, `mathwright.h`, header-only C++17 wrapper, CMake and pkg-config packages on GitHub Releases |
+| JVM | Java 22+ library from `java/` over the Foreign Function and Memory API, usable from Java and Kotlin |
+| Apple | Swift package with `MathwrightFFI.xcframework` for macOS 12+ and iOS 15+ |
+| Android | Base AAR and optional Compose AAR with `MathBlock`, `MathText` and `MathEditor` for API 24+ |
+| OpenHarmony | `mathwright-ohos` HAR with ArkTS bindings for arm64-v8a and x86_64 |
+| `@mathwright/wasm` | Browser WASM root, `/slim`, `<mathwright-formula>` element and Node SSR helper |
+| `@mathwright/core` | Node.js native addon for Linux, macOS and Windows with the `mathwright` bridge package |
+| `mathwright-viewer` | Desktop viewer with SVG, PNG and PDF export |
+| `mathwright-mcp` | Stdio MCP server and CLI `--json` envelopes for agent workflows |
 
 ## Pipeline
 
@@ -319,18 +318,10 @@ The CLI and Rust API expose the same operations, and every `--json` command retu
 The `mathwright-mcp` stdio server wraps the same operations, confines path arguments to `MATHWRIGHT_MCP_ROOT` and defaults to the `untrusted` limits profile.
 For a compact documentation map for models, see [`llms.txt`](https://lipen.github.io/mathwright/llms.txt).
 
-## Tools and quality
+## Verification
 
-The repository contains more than the engine library.
-
-| Area | Included |
-|---|---|
-| Interactive | Playground, 11 live demos, gallery specimens and documentation in English and Russian |
-| Examples and integrations | Cross-host code examples, the Markdown SSR example with a reusable `remarkMathwright` plugin, C++ CMake and Meson smoke projects and the Android demo app |
-| Contracts | Published JSON Schemas for public contracts, `capabilities/1`, `agent-response/1`, `measurements/1`, `fonts/1`, `inline-fragments/1`, `draw-commands/1` and `speech/1` |
-| Automation | CLI JSON envelopes, the MCP server, `llms.txt`, SHA-256 artifact metadata, golden snapshots and font subset verification |
-| Assurance | Fuzzing, Criterion benchmarks, the Stateright lifecycle model, Kani checks for pure predicates and shared limit probes and Miri checks on selected contract tests |
-| Release pipeline | CI on Linux, macOS and Windows plus publication to crates.io, npm, C ABI archives, Android AARs, the Apple package, OpenHarmony HAR and GitHub Releases |
+The repository checks deterministic Scene, SVG, PDF, PNG and draw-command snapshots, font-subset parity across the corpus, layout determinism and unsafe boundaries in CI.
+Fuzzing, Criterion benchmarks, a Stateright lifecycle model, Kani checks for pure predicates and shared limit probes and selected Miri tests cover the engine.
 
 ## How Mathwright compares
 
