@@ -183,5 +183,3 @@ For a compact documentation map for models, see [`llms.txt`](https://lipen.githu
 - [MathML for accessibility](https://lipen.github.io/mathwright/docs/how-to/use-mathml-for-accessibility-and-learning-platforms/) and [use from agents](https://lipen.github.io/mathwright/docs/how-to/use-mathwright-from-agents/).
 
 [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE) · [Font licenses](fonts/PROVENANCE.md) · [Contributing](https://github.com/Lipen/mathwright/blob/master/CONTRIBUTING.md)
-
-<p align="center"><a href="README.ru.md">Читать по-русски →</a></p>

@@ -183,5 +183,3 @@ Stdio-сервер `mathwright-mcp` оборачивает те же опера�
 - [MathML для доступности](https://lipen.github.io/mathwright/ru/docs/how-to/use-mathml-for-accessibility-and-learning-platforms/) и [использование из агентов](https://lipen.github.io/mathwright/ru/docs/how-to/use-mathwright-from-agents/).
 
 [MIT](LICENSE-MIT) или [Apache-2.0](LICENSE-APACHE) · [Лицензии шрифтов](fonts/PROVENANCE.md) · [Участие в разработке](https://github.com/Lipen/mathwright/blob/master/CONTRIBUTING.md)
-
-<p align="center"><a href="README.md">Read in English →</a></p>
