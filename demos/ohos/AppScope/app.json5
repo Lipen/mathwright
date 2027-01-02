@@ -2,8 +2,8 @@
   "app": {
     "bundleName": "com.mathwright.demo",
     "vendor": "mathwright",
-    "versionCode": 13000000,
-    "versionName": "0.13.0",
+    "versionCode": 13001000,
+    "versionName": "0.13.1",
     "icon": "$media:app_icon",
     "label": "$string:app_name"
   }

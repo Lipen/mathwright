@@ -1,6 +1,6 @@
 {
   "name": "@mathwright/core",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "description": "Deterministic math layout and interchange runtime for Node.js",
   "license": "MIT OR Apache-2.0",
   "homepage": "https://lipen.github.io/mathwright/",

@@ -1,6 +1,6 @@
 {
   "name": "mathwright",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "description": "Deterministic math layout and interchange runtime for Node.js",
   "license": "MIT OR Apache-2.0",
   "homepage": "https://lipen.github.io/mathwright/",
@@ -30,7 +30,7 @@
     "node": ">= 18"
   },
   "dependencies": {
-    "@mathwright/core": "0.13.0"
+    "@mathwright/core": "0.13.1"
   },
   "publishConfig": {
     "access": "public"

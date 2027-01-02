@@ -35,7 +35,7 @@ body:
     attributes:
       label: Version
       description: Package version, release tag or commit.
-      placeholder: 0.13.0
+      placeholder: 0.13.1
     validations:
       required: true
   - type: dropdown

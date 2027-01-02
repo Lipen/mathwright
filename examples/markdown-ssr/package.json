@@ -8,6 +8,6 @@
     "test": "node --test test.mjs"
   },
   "dependencies": {
-    "@mathwright/wasm": "^0.13.0"
+    "@mathwright/wasm": "^0.13.1"
   }
 }
