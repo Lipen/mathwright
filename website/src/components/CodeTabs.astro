@@ -23,6 +23,7 @@ const { id, label, copyLabel = "Copy", copiedLabel = "Copied", items, note } = A
 ---
 
 <div class="mw-code not-content" id={id} data-code-tabs>
+  <div class="mw-code__frame">
   <div class="mw-code__bar">
     <div class="mw-code__tabs" role="tablist" aria-label={label}>
     {items.map((item, index) => (
@@ -88,6 +89,7 @@ const { id, label, copyLabel = "Copy", copiedLabel = "Copied", items, note } = A
     </button>
   </div>
   {note && <div class="mw-code__note">{note}</div>}
+  </div>
 </div>
 
 <script>
@@ -96,6 +98,10 @@ const { id, label, copyLabel = "Copy", copiedLabel = "Copied", items, note } = A
     group.dataset.bound = "1";
     const tabs = Array.from(group.querySelectorAll<HTMLButtonElement>("[data-code-tab]"));
     const panels = Array.from(group.querySelectorAll<HTMLElement>("[data-code-panel]"));
+    const frame = group.querySelector<HTMLElement>(".mw-code__frame");
+    const bar = group.querySelector<HTMLElement>(".mw-code__bar");
+    const frameNote = frame?.querySelector<HTMLElement>(":scope > .mw-code__note") ?? null;
+    let heightAnimation: Animation | null = null;
     const CYCLE_MS = 6200;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const wideViewport = window.matchMedia("(min-width: 821px)");
@@ -119,6 +125,36 @@ const { id, label, copyLabel = "Copy", copiedLabel = "Copied", items, note } = A
       progress.style.animation = "";
     };
 
+    const syncHeights = (animate: boolean) => {
+      if (!frame || !bar) return;
+      const active = panels.find((panel) => !panel.hidden);
+      if (!active) return;
+      const frameStyle = getComputedStyle(frame);
+      const borderY = parseFloat(frameStyle.borderTopWidth) + parseFloat(frameStyle.borderBottomWidth);
+      const chromeHeight = bar.offsetHeight + (frameNote?.offsetHeight ?? 0) + borderY;
+      const maxPanelHeight = panels.reduce((max, panel) => Math.max(max, panel.offsetHeight), 0);
+      const targetHeight = chromeHeight + active.offsetHeight;
+      group.style.minHeight = `${chromeHeight + maxPanelHeight}px`;
+      if (!animate) {
+        heightAnimation?.cancel();
+        heightAnimation = null;
+        frame.style.height = `${targetHeight}px`;
+        return;
+      }
+      const fromHeight = frame.getBoundingClientRect().height;
+      heightAnimation?.cancel();
+      heightAnimation = null;
+      frame.style.height = `${targetHeight}px`;
+      if (reducedMotion.matches || Math.abs(fromHeight - targetHeight) < 0.5) return;
+      heightAnimation = frame.animate(
+        [{ height: `${fromHeight}px` }, { height: `${targetHeight}px` }],
+        { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+      );
+      heightAnimation.addEventListener("finish", () => {
+        heightAnimation = null;
+      });
+    };
+
     const select = (id: string, focus = false) => {
       tabs.forEach((tab) => {
         const selected = tab.dataset.codeTab === id;
@@ -129,6 +165,7 @@ const { id, label, copyLabel = "Copy", copiedLabel = "Copied", items, note } = A
       panels.forEach((panel) => {
         panel.hidden = panel.dataset.codePanel !== id;
       });
+      syncHeights(true);
       restartProgress();
     };
 
@@ -240,6 +277,9 @@ const { id, label, copyLabel = "Copy", copiedLabel = "Copied", items, note } = A
       flashCopy(ok ? "true" : "error");
     });
 
+    syncHeights(false);
+    window.addEventListener("resize", () => syncHeights(false));
+    void document.fonts?.ready.then(() => syncHeights(false));
     syncPlayback();
   });
 </script>

@@ -363,6 +363,30 @@ try {
     assert.equal(copyReset.aria, "Copy");
     assert.equal(copyReset.title, "Copy");
 
+    await page.locator("#quick-tabs [data-code-tab]").first().click();
+    await page.waitForTimeout(360);
+    const shortCodeFrame = await page.evaluate(() => {
+      const group = document.querySelector("#quick-tabs");
+      const frame = group?.querySelector(".mw-code__frame");
+      return {
+        groupHeight: group?.getBoundingClientRect().height ?? 0,
+        frameHeight: frame?.getBoundingClientRect().height ?? 0,
+      };
+    });
+    await page.locator("#quick-tabs [data-code-tab]").nth(3).click();
+    await page.waitForTimeout(360);
+    const tallCodeFrame = await page.evaluate(() => {
+      const group = document.querySelector("#quick-tabs");
+      const frame = group?.querySelector(".mw-code__frame");
+      return {
+        groupHeight: group?.getBoundingClientRect().height ?? 0,
+        frameHeight: frame?.getBoundingClientRect().height ?? 0,
+      };
+    });
+    assert.equal(shortCodeFrame.groupHeight, tallCodeFrame.groupHeight, "code tabs should reserve the tallest panel height");
+    assert.ok(shortCodeFrame.frameHeight < shortCodeFrame.groupHeight, "short code panel should animate inside the virtual container");
+    assert.equal(tallCodeFrame.frameHeight, tallCodeFrame.groupHeight, "tallest code panel should fill the virtual container");
+
     await assertNoOverflow(page, "/");
   });
 
