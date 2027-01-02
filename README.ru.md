@@ -21,7 +21,7 @@
   <a href="https://lipen.github.io/mathwright/ru/demos/">Живые демо</a><br>
   <a href="https://lipen.github.io/mathwright/ru/docs/examples/">Примеры кода</a> ·
   <a href="https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/">API агентов</a> ·
-  <a href="CHANGELOG.md">Changelog</a>
+  <a href="https://github.com/Lipen/mathwright/blob/master/CHANGELOG.md">Changelog</a>
 </p>
 
 </div>
@@ -32,7 +32,8 @@
 
 ## Быстрый старт
 
-Нужен Rust 1.88 или новее. В CLI встроен Latin Modern Math.
+Нужен Rust 1.88 или новее.
+В CLI встроен Latin Modern Math.
 
 ```sh
 cargo install mathwright-cli --locked
@@ -55,17 +56,19 @@ mathwright export '\frac{a+b}{c}' --to omml
 `--font` подключает другой шрифт OpenType MATH, а `--preamble` принимает ограниченные макросы TeX.
 Подробнее в [руководстве по CLI](https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/).
 
-## Зачем Mathwright
+## Почему Mathwright
 
 - **Один конвейер:** все входные форматы сводятся к Math IR, вёрстка по OpenType `MATH` даёт одну Scene в `em`, а SVG, PDF, PNG, Canvas, MathML и `speech/1` работают с ней.
-- **Детерминизм и строгость:** одни и те же вход и шрифт дают побайтово идентичный вывод на всех хостах, а математические глифы не подменяются системными шрифтами.
-- **Готовность к документам:** потоковая отрисовка и SSR в `<mathwright-formula>`, выделяемый TeX, диапазоны исходника, перенос display-строк, ограниченные преамбулы, inline-фрагменты, профили лимитов и структурированная диагностика.
+- **Детерминизм и строгость:** одни и те же вход, шрифт и опции дают побайтово идентичный вывод на всех хостах, а математические глифы не подменяются системными шрифтами.
+- **Документы:** потоковая отрисовка и SSR в `<mathwright-formula>`, выделяемый TeX, диапазоны исходника, перенос display-строк, ограниченные преамбулы, inline-фрагменты, профили лимитов и структурированная диагностика.
 
 ## Платформы
 
 | Поверхность | Пакеты и артефакты |
 |---|---|
-| Rust | фасад `mathwright`, crates рабочей области, `mathwright-cli`, `mathwright-viewer` |
+| Rust | фасад `mathwright` и crates рабочей области |
+| CLI | `mathwright-cli` со встроенным Latin Modern Math |
+| Desktop | нативное приложение `mathwright-viewer` |
 | C | библиотека C ABI, `mathwright.h`, пакеты CMake и pkg-config в [GitHub Releases](https://github.com/Lipen/mathwright/releases) |
 | C++ | header-only обёртка `mathwright.hpp` для C++17 в архивах C ABI |
 | JVM | библиотека для Java 22+ и Kotlin |
@@ -76,7 +79,7 @@ mathwright export '\frac{a+b}{c}' --to omml
 | Node.js | нативный аддон `@mathwright/core` и бридж-пакет `mathwright` |
 | Агенты | stdio-сервер `mathwright-mcp` и JSON-конверты CLI `--json` |
 
-Полный список артефактов и платформ смотрите в [выборе пакета](https://lipen.github.io/mathwright/ru/docs/reference/packages/).
+Все артефакты и платформы перечислены в [выборе пакета](https://lipen.github.io/mathwright/ru/docs/reference/packages/).
 
 ## Playground
 
@@ -96,6 +99,8 @@ mathwright export '\frac{a+b}{c}' --to omml
 mathwright = { version = "0.13", features = ["svg", "pdf", "raster"] }
 ```
 
+Фасад не содержит встроенного математического шрифта; в репозитории есть `fonts/latinmodern-math.otf`.
+
 ```rust
 use std::sync::Arc;
 use mathwright::{Engine, LayoutOptions, RenderOptions, SvgBackend, SvgOptions, render_scene};
@@ -107,7 +112,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     engine.set_default_math_font(id)?;
     let output = engine.layout(r"\int_0^1 x^2\,dx", LayoutOptions { display: true })?;
     let opts = RenderOptions { px_per_em: 24.0, ..Default::default() };
-    let svg = render_scene(&output.scene, engine.fonts(), SvgBackend::new(SvgOptions::default()), &opts)?;
+    let svg = render_scene(
+        &output.scene,
+        engine.fonts(),
+        SvgBackend::new(SvgOptions::default()),
+        &opts,
+    )?;
     std::fs::write("formula.svg", svg)?;
     Ok(())
 }
@@ -132,4 +142,4 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 `capabilities/1` сообщает схемы, лимиты и профили текущего хоста.
 Модели могут начать с [`llms.txt`](https://lipen.github.io/mathwright/llms.txt).
 
-MIT OR Apache-2.0 · [Лицензии шрифтов](fonts/PROVENANCE.md) · [Участие в разработке](https://github.com/Lipen/mathwright/blob/master/CONTRIBUTING.md)
+MIT OR Apache-2.0 · [Лицензии шрифтов](https://github.com/Lipen/mathwright/blob/master/fonts/PROVENANCE.md) · [Участие в разработке](https://github.com/Lipen/mathwright/blob/master/CONTRIBUTING.md)

@@ -21,7 +21,7 @@
   <a href="https://lipen.github.io/mathwright/demos/">Live demos</a><br>
   <a href="https://lipen.github.io/mathwright/docs/examples/">Code examples</a> ·
   <a href="https://lipen.github.io/mathwright/docs/reference/agent-surface/">Agent API</a> ·
-  <a href="CHANGELOG.md">Changelog</a>
+  <a href="https://github.com/Lipen/mathwright/blob/master/CHANGELOG.md">Changelog</a>
 </p>
 
 </div>
@@ -32,7 +32,8 @@ The engine has no browser, LaTeX or system-font dependency.
 
 ## Quick start
 
-Requires Rust 1.88 or newer. The CLI bundles Latin Modern Math.
+Requires Rust 1.88 or newer.
+The CLI bundles Latin Modern Math.
 
 ```sh
 cargo install mathwright-cli --locked
@@ -58,14 +59,16 @@ More in the [CLI guide](https://lipen.github.io/mathwright/docs/how-to/use-the-c
 ## Why Mathwright
 
 - **One pipeline:** every input format lowers to Math IR, OpenType `MATH` layout gives one `em` Scene, and SVG, PDF, PNG, Canvas, MathML and `speech/1` consume that Scene.
-- **Deterministic and strict:** the same input and font bytes give byte-identical output across hosts, and math glyphs never fall back to system fonts.
-- **Ready for documents:** streaming and SSR in `<mathwright-formula>`, selectable TeX, source regions, display wrapping, bounded preambles, inline fragments, limits profiles and structured diagnostics.
+- **Deterministic and strict:** the same input, font bytes and options produce byte-identical output across hosts, and math glyphs never fall back to system fonts.
+- **Documents:** streaming and SSR in `<mathwright-formula>`, selectable TeX, source regions, display wrapping, bounded preambles, inline fragments, limits profiles and structured diagnostics.
 
 ## Platforms
 
 | Surface | Packages and artifacts |
 |---|---|
-| Rust | `mathwright` facade, workspace crates, `mathwright-cli`, `mathwright-viewer` |
+| Rust | `mathwright` facade and workspace crates |
+| CLI | `mathwright-cli` with bundled Latin Modern Math |
+| Desktop | `mathwright-viewer` native app |
 | C | C ABI library, `mathwright.h`, CMake and pkg-config packages on [GitHub Releases](https://github.com/Lipen/mathwright/releases) |
 | C++ | Header-only C++17 `mathwright.hpp` wrapper in the C ABI archives |
 | JVM | Java 22+ library for Java and Kotlin |
@@ -76,7 +79,7 @@ More in the [CLI guide](https://lipen.github.io/mathwright/docs/how-to/use-the-c
 | Node.js | `@mathwright/core` native addon with the `mathwright` bridge package |
 | Agents | `mathwright-mcp` stdio server and CLI `--json` envelopes |
 
-See [Choose a package](https://lipen.github.io/mathwright/docs/reference/packages/) for every artifact and platform.
+Every artifact and platform is listed in [packages](https://lipen.github.io/mathwright/docs/reference/packages/).
 
 ## Playground
 
@@ -96,6 +99,8 @@ The [live demos](https://lipen.github.io/mathwright/demos/) show SSR hydration, 
 mathwright = { version = "0.13", features = ["svg", "pdf", "raster"] }
 ```
 
+The facade does not bundle a math font; the repository ships `fonts/latinmodern-math.otf`.
+
 ```rust
 use std::sync::Arc;
 use mathwright::{Engine, LayoutOptions, RenderOptions, SvgBackend, SvgOptions, render_scene};
@@ -107,7 +112,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     engine.set_default_math_font(id)?;
     let output = engine.layout(r"\int_0^1 x^2\,dx", LayoutOptions { display: true })?;
     let opts = RenderOptions { px_per_em: 24.0, ..Default::default() };
-    let svg = render_scene(&output.scene, engine.fonts(), SvgBackend::new(SvgOptions::default()), &opts)?;
+    let svg = render_scene(
+        &output.scene,
+        engine.fonts(),
+        SvgBackend::new(SvgOptions::default()),
+        &opts,
+    )?;
     std::fs::write("formula.svg", svg)?;
     Ok(())
 }
@@ -132,4 +142,4 @@ Every CLI `--json` command returns an `agent-response/1` envelope, and `mathwrig
 `capabilities/1` reports schemas, limits and profiles for the current host.
 Models can start from [`llms.txt`](https://lipen.github.io/mathwright/llms.txt).
 
-MIT OR Apache-2.0 · [Font licenses](fonts/PROVENANCE.md) · [Contributing](https://github.com/Lipen/mathwright/blob/master/CONTRIBUTING.md)
+MIT OR Apache-2.0 · [Font licenses](https://github.com/Lipen/mathwright/blob/master/fonts/PROVENANCE.md) · [Contributing](https://github.com/Lipen/mathwright/blob/master/CONTRIBUTING.md)
