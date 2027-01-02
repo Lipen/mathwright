@@ -80,7 +80,7 @@ More in the [CLI guide](https://lipen.github.io/mathwright/docs/how-to/use-the-c
 | JVM | Java 22+ library for Java and Kotlin |
 | Apple | Swift package for macOS 12+ and iOS 15+ |
 | Android | AARs with Java/Kotlin and Compose `MathBlock`, `MathText`, `MathEditor` |
-| OpenHarmony | HAR with ArkTS bindings |
+| OpenHarmony | `mathwright-ohos` HAR with N-API module for ArkTS |
 | Web | `@mathwright/wasm` with full, `/slim`, `<mathwright-formula>` and Node SSR entries |
 | Node.js | `@mathwright/core` native addon with the `mathwright` bridge package |
 | Agents | `mathwright-mcp` stdio server and CLI `--json` envelopes |
