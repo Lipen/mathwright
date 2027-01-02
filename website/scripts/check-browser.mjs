@@ -2692,6 +2692,15 @@ try {
     assert.equal(mobileCopied.checkVisible, true);
     assert.equal(mobileCopied.copyVisible, false);
     assert.equal(mobileCopied.aria, "Copied");
+    const mobileCodeFrame = await page.evaluate(() => {
+      const group = document.querySelector("#quick-tabs");
+      const frame = group?.querySelector(".mw-code__frame");
+      return {
+        groupHeight: group?.getBoundingClientRect().height ?? 0,
+        frameHeight: frame?.getBoundingClientRect().height ?? 0,
+      };
+    });
+    assert.equal(mobileCodeFrame.frameHeight, mobileCodeFrame.groupHeight, "mobile code card should fit the active panel without reserved blank height");
   });
 
   await pageCheck(mobile, "/ru/", async (page) => {

@@ -134,7 +134,7 @@ const { id, label, copyLabel = "Copy", copiedLabel = "Copied", items, note } = A
       const chromeHeight = bar.offsetHeight + (frameNote?.offsetHeight ?? 0) + borderY;
       const maxPanelHeight = panels.reduce((max, panel) => Math.max(max, panel.offsetHeight), 0);
       const targetHeight = chromeHeight + active.offsetHeight;
-      group.style.minHeight = `${chromeHeight + maxPanelHeight}px`;
+      group.style.minHeight = wideViewport.matches ? `${chromeHeight + maxPanelHeight}px` : "";
       if (!animate) {
         heightAnimation?.cancel();
         heightAnimation = null;
