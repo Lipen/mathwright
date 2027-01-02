@@ -76,8 +76,10 @@ More in the [CLI guide](https://lipen.github.io/mathwright/docs/how-to/use-the-c
 |---|---|
 | Rust | `mathwright` facade, workspace crates, `mathwright-cli`, `mathwright-viewer` |
 | C and C++ | C ABI library, `mathwright.h`, C++17 wrapper, CMake and pkg-config packages on [GitHub Releases](https://github.com/Lipen/mathwright/releases) |
-| JVM and Apple | Java 22+ JVM library for Java and Kotlin, Swift package for macOS 12+ and iOS 15+ |
-| Mobile | Android AARs with Java/Kotlin and Compose `MathBlock`, `MathText`, `MathEditor`, plus OpenHarmony HAR for ArkTS |
+| JVM | Java 22+ library for Java and Kotlin |
+| Apple | Swift package for macOS 12+ and iOS 15+ |
+| Android | AARs with Java/Kotlin and Compose `MathBlock`, `MathText`, `MathEditor` |
+| OpenHarmony | HAR with ArkTS bindings |
 | Web | `@mathwright/wasm` with full, `/slim`, `<mathwright-formula>` and Node SSR entries |
 | Node.js | `@mathwright/core` native addon with the `mathwright` bridge package |
 | Agents | `mathwright-mcp` stdio server and CLI `--json` envelopes |
