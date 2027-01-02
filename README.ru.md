@@ -60,75 +60,24 @@ mathwright export '\frac{a+b}{c}' --to omml
 </picture>
 </div>
 
-Первая команда рисует формулу выше со встроенным Latin Modern Math.
-Последняя команда экспортирует нативный фрагмент Office Math для Word и Office.
+Первая команда рисует формулу выше со встроенным Latin Modern Math, а последняя экспортирует нативный фрагмент Office Math.
 Используйте `--format` для `typst-math`, `mathml`, `unicodemath`, `asciimath`, `omml` или `ast-json`, `--font` для выбора другого шрифта OpenType MATH и `--preamble` для ограниченных макросов TeX.
 [Руководство по CLI](https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/) описывает JSON, вывод для агентов и проверочные команды.
 
-## Что отличает Mathwright
+## Возможности
 
-### Шрифт задаёт вёрстку
+- **Вёрстка по шрифту:** Mathwright читает высоту оси, толщину линеек, масштаб индексов, варианты разделителей и рецепты растяжения из OpenType `MATH`, никогда не подставляет системный шрифт для математики, сообщает об отсутствующем глифе типизированной ошибкой и шейпит `\text{}` в упорядоченной цепочке текстовых шрифтов.
+- **Одна Scene, много выходов:** вёрстка в единицах `em` питает SVG, PDF, PNG и RGBA, команды Canvas и MathML Core, а TeX, UnicodeMath, OMML и `speech/1` экспортируются из того же Math IR с явными потерями.
+- **Интеграция с документами:** `<mathwright-formula>` рисует незавершённые TeX и Typst math, отдаёт детерминированную геометрию `measurements/1` и диапазоны исходника, умеет выделять канонический TeX и гидрирует декларативный shadow DOM, отрендеренный через `@mathwright/wasm/ssr`.
+- **Детерминизм и ограничения:** однопоточная вёрстка на `f64` даёт побайтово идентичные Scene, ключ кэша включает шрифт, преамбулу, лимиты и версию вёрстки, профили `default` и `untrusted` ограничивают недоверенный ввод, а каждый хост отдаёт структурированную диагностику с диапазонами исходника и `capabilities/1`.
+- **Расширяемость:** свои плагины `NamedFrontend` и `RenderBackend`, преамбулы TeX на уровне движка или запроса, опциональный перенос display-строк и разбиваемые `inline-fragments/1` с явными `\nobreak` и `\allowbreak`.
 
-Mathwright читает высоту оси, толщину линеек, масштаб индексов, варианты разделителей и рецепты растяжения из таблицы OpenType `MATH` зарегистрированного шрифта.
-У движка нет собственных жёстко заданных метрик глифов, и он никогда не подставляет системный шрифт для математики.
-Отсутствующий математический глиф даёт типизированную ошибку, а `\text{}` шейпит по кластерам в упорядоченной цепочке текстовых шрифтов и сообщает о непокрытых символах предупреждением.
+## Платформы
 
-### Одна Scene, все выходы
-
-Вёрстка остаётся в единицах `em` и ничего не знает о пикселях, платформах, файлах шрифтов или путях.
-SVG, растровый рендерер, PDF и Canvas получают одну Scene и сами меняют направление оси и раскрашивают геометрию, поэтому каждый выход описывает одну формулу.
-MathML Core сериализуется из Math IR, а TeX, UnicodeMath и OMML экспортируются из Math IR с явными записями потерь.
-
-### Детерминизм как часть API
-
-Одна формула, байты шрифта, опции и версия вёрстки дают побайтово идентичный вывод на каждом поддерживаемом хосте.
-Ключ кэша включает отпечаток шрифта, отпечаток преамбулы, действующие лимиты и версию вёрстки, поэтому строгий запрос никогда не переиспользует более мягкий результат.
-Вёрстка использует детерминированную арифметику `f64` в одном потоке, а отсутствующий математический глиф приводит к ошибке вместо тихой подмены формулы.
-
-### Поток, SSR и выделение в одном теге
-
-`<mathwright-formula>` рисует незавершённые TeX и Typst math, пока по нему приходят куски.
-`appendSource()` верстает каждый префикс, `getIncomplete()` показывает открытые конструкции, а `finishStreaming()` завершает работу строгим финальным рендером.
-Тот же элемент умеет включать выделяемый слой с каноническим TeX, отдавать детерминированную геометрию `measurements/1` через `measure()` и гидрироваться из декларативного shadow DOM, отрендеренного через `@mathwright/wasm/ssr`, без первого запроса WASM или шрифта.
-Для страниц Markdown и MDX формулы можно заранее отрендерить на этапе сборки через `@mathwright/wasm/ssr` и дать тому же элементу их гидрировать, как показано в разделе [Markdown и MDX](https://lipen.github.io/mathwright/ru/docs/how-to/markdown-and-mdx/).
-
-### Хосты, а не обёртки
-
-Одно ядро на Rust поставляется как CLI, Rust-фасад, C ABI, header-only C++, JVM-библиотека, Apple Swift-пакет, Android AAR, OpenHarmony HAR, браузерный WASM, аддон Node.js и stdio MCP-сервер.
-Каждая поверхность отдаёт структурированную диагностику, общие коды статуса, профили лимитов и версионированный документ `capabilities/1`.
-
-Mathwright отвечает за формульный слой.
-Текстовые экспорты, MathML, планы `speech/1` и цели рендеринга питают документные хосты, а компоновка страниц, выделение, OCR и TTS остаются в слоях хоста.
-
-## Пакеты и хосты
-
-| Пакет или артефакт | Что входит |
-|---|---|
-| `mathwright` | Rust-фасад для приложений и сервисов и меньшие crates рабочей области для своих фронтендов и бэкендов |
-| `mathwright-cli` | Бинарь командной строки на crates.io со встроенным Latin Modern Math |
-| C ABI и C++ | Общие библиотеки, `mathwright.h`, header-only обёртка C++17, пакеты CMake и pkg-config на GitHub Releases |
-| JVM | Библиотека для Java 22+ из `java/` поверх Foreign Function and Memory API для Java и Kotlin |
-| Apple | Swift-пакет с `MathwrightFFI.xcframework` для macOS 12+ и iOS 15+ |
-| Android | Базовый AAR и опциональный Compose AAR с `MathBlock`, `MathText` и `MathEditor` для API 24+ |
-| OpenHarmony | HAR `mathwright-ohos` с привязками ArkTS для arm64-v8a и x86_64 |
-| `@mathwright/wasm` | Корневой браузерный WASM, `/slim`, элемент `<mathwright-formula>` и Node SSR-помощник |
-| `@mathwright/core` | Нативный аддон Node.js для Linux, macOS и Windows с бридж-пакетом `mathwright` |
-| `mathwright-viewer` | Десктопный просмотрщик с экспортом SVG, PNG и PDF |
-| `mathwright-mcp` | Stdio MCP-сервер и JSON-конверты CLI `--json` для сценариев агентов |
-
-## Конвейер
-
-<div align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="website/assets/readme/pipeline-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="website/assets/readme/pipeline-light.svg">
-  <img src="website/assets/readme/pipeline-light.svg" alt="Конвейер Mathwright: семь входных форматов сходятся в Math IR, затем геометрия проходит через вёрстку OpenType MATH и Scene к SVG, PDF, PNG и Canvas, а семантика экспортируется напрямую из Math IR в MathML Core, TeX, UnicodeMath, OMML и speech/1." width="820">
-</picture>
-</div>
-
-Адаптеры входных форматов заканчиваются на одном каноническом Math IR с общей диагностикой и диапазонами исходника.
-Вёрстка читает данные OpenType `MATH`, хранит id глифов, линейки и пути в единицах `em` и не зависит от формата и платформы.
-Все рендереры и экспортёры получают одну структуру, поэтому SVG, PDF и кадр Canvas описывают одну геометрию.
+- **Rust и инструменты:** фасад `mathwright` и модульные crates рабочей области, `mathwright-cli` со встроенным Latin Modern Math, `mathwright-viewer` и `mathwright-mcp`.
+- **Нативные хосты:** библиотеки C ABI и header-only C++17 с пакетами CMake и pkg-config, библиотека JVM для Java 22+ и Kotlin, Swift-пакет для Apple, базовый и Compose AAR для Android с `MathBlock`, `MathText` и `MathEditor` и HAR для OpenHarmony с ArkTS.
+- **Веб и Node.js:** `@mathwright/wasm` с полным входом, `/slim`, `<mathwright-formula>` и Node SSR, а также `@mathwright/core` и бридж `mathwright` для Node.js.
+- Полный список артефактов, платформ и релизных архивов смотрите в [выборе пакета](https://lipen.github.io/mathwright/ru/docs/reference/packages/).
 
 ## Playground
 
@@ -138,55 +87,10 @@ Mathwright отвечает за формульный слой.
 </a>
 </div>
 
-[Откройте Playground](https://lipen.github.io/mathwright/ru/playground/), чтобы запустить WASM-движок без установки.
-Редактируйте TeX, Typst math, MathML, UnicodeMath, AsciiMath, OMML или AST JSON с подсветкой синтаксиса, смотрите Math IR, Scene, метрики, предупреждения и команды Canvas, а также экспортируйте SVG, PNG, PDF или MathML.
-
-Одиннадцать живых демо показывают публичный веб-компонент и API фрагментов в настоящих страницах:
-
-- [Научная заметка](https://lipen.github.io/mathwright/ru/demos/article/) заранее рендерит формулы в декларативном shadow DOM и гидрируется без первого запроса WASM или шрифта.
-- [Галерея формул](https://lipen.github.io/mathwright/ru/demos/formulas/) переключает запись формулы на лету, сохраняя вёрстку.
-- [Исследователь квадратного уравнения](https://lipen.github.io/mathwright/ru/demos/explorer/) обновляет формулы и SVG-график ползунками.
-- [Формула переживает поток](https://lipen.github.io/mathwright/ru/demos/stream/) рисует незавершённые куски TeX и Typst без мигания ошибками.
-- [Математика в Markdown](https://lipen.github.io/mathwright/ru/demos/notes/) пересобирает строчные и выключные формулы прямо при вводе.
-- [Выделяемый текст](https://lipen.github.io/mathwright/ru/demos/text/) отдаёт канонический TeX, копируемый MathML и текстовый слой PDF.
-- [Формула, связанная с исходником](https://lipen.github.io/mathwright/ru/demos/sync/) связывает символы формулы с точными диапазонами TeX в обе стороны.
-- [MathML рядом с рендером](https://lipen.github.io/mathwright/ru/demos/mathml/) сравнивает детерминированный SVG с нативным MathML браузера и отдаёт копируемый MathML Core.
-- [Одна формула, много форматов](https://lipen.github.io/mathwright/ru/demos/formats/) экспортирует один TeX-исходник в канонический TeX, UnicodeMath, OMML и MathML и показывает все потери и предупреждения.
-- [Переполнение display-формулы](https://lipen.github.io/mathwright/ru/demos/overflow/) сравнивает горизонтальную прокрутку, масштабирование и перенос строк широкой формулы в колонке изменяемой ширины.
-- [Разбиваемые inline-фрагменты](https://lipen.github.io/mathwright/ru/demos/inline-fragments/) передают длинную inline-формулу небольшому paragraph-движку хоста как фрагменты, промежутки и приоритеты разрывов.
-
-[Примеры кода](https://lipen.github.io/mathwright/ru/docs/examples/) сопоставляют операции для CLI, Rust, C ABI, WASM, Node.js и OpenHarmony.
-
-### Галерея
-
-Отрендерено из TeX со встроенным Latin Modern Math.
-Нажмите на рендер, чтобы открыть формулу в [Playground](https://lipen.github.io/mathwright/ru/playground/).
-
-| Рендер | Исходник TeX |
-|---|---|
-| <a href="https://lipen.github.io/mathwright/ru/playground/?format=tex&amp;source=%5Cfrac%7Ba%2Bb%7D%7Bc%7D%20%3D%20%5Csqrt%7Bx%5E2%20%2B%20y%5E2%7D"><picture><source media="(prefers-color-scheme: dark)" srcset="website/assets/readme/fraction-root-dark.svg"><source media="(prefers-color-scheme: light)" srcset="website/assets/readme/fraction-root-light.svg"><img src="website/assets/readme/fraction-root-light.svg" alt="Отрендеренная формула: дробь a плюс b на c равна корню из x в квадрате плюс y в квадрате" width="220"></picture></a> | `\frac{a+b}{c} = \sqrt{x^2 + y^2}` |
-| <a href="https://lipen.github.io/mathwright/ru/playground/?format=tex&amp;source=%5Cbinom%7Bn%7D%7Bk%7D%20%3D%20%5Cfrac%7Bn!%7D%7Bk!(n-k)!%7D"><picture><source media="(prefers-color-scheme: dark)" srcset="website/assets/readme/binomial-dark.svg"><source media="(prefers-color-scheme: light)" srcset="website/assets/readme/binomial-light.svg"><img src="website/assets/readme/binomial-light.svg" alt="Отрендеренная формула: биномиальный коэффициент n по k равен n факториал делить на k факториал умножить на n минус k факториал" width="220"></picture></a> | `\binom{n}{k} = \frac{n!}{k!(n-k)!}` |
-| <a href="https://lipen.github.io/mathwright/ru/playground/?format=tex&amp;source=%5Cbegin%7Bpmatrix%7D%20a%20%26%20b%20%5C%5C%20c%20%26%20d%20%5Cend%7Bpmatrix%7D"><picture><source media="(prefers-color-scheme: dark)" srcset="website/assets/readme/matrix-dark.svg"><source media="(prefers-color-scheme: light)" srcset="website/assets/readme/matrix-light.svg"><img src="website/assets/readme/matrix-light.svg" alt="Отрендеренная формула: матрица два на два с элементами a, b, c, d в скобках" width="150"></picture></a> | `\begin{pmatrix} a & b \\ c & d \end{pmatrix}` |
-| <a href="https://lipen.github.io/mathwright/ru/playground/?format=tex&amp;source=%5Cint_0%5E%5Cinfty%20e%5E%7B-x%5E2%7D%5C%2Cdx%20%3D%20%5Cfrac%7B%5Csqrt%7B%5Cpi%7D%7D%7B2%7D"><picture><source media="(prefers-color-scheme: dark)" srcset="website/assets/readme/integral-dark.svg"><source media="(prefers-color-scheme: light)" srcset="website/assets/readme/integral-light.svg"><img src="website/assets/readme/integral-light.svg" alt="Отрендеренная формула: интеграл от 0 до бесконечности e в степени минус x квадрат dx равен корню из pi делить на 2" width="220"></picture></a> | `\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}` |
-| <a href="https://lipen.github.io/mathwright/ru/playground/?format=tex&amp;source=%5Clim_%7Bx%20%5Cto%200%7D%20%5Cfrac%7B%5Csin%20x%7D%7Bx%7D%20%3D%201"><picture><source media="(prefers-color-scheme: dark)" srcset="website/assets/readme/limit-dark.svg"><source media="(prefers-color-scheme: light)" srcset="website/assets/readme/limit-light.svg"><img src="website/assets/readme/limit-light.svg" alt="Отрендеренная формула: предел при x стремящемся к 0 от sin x на x равен 1" width="220"></picture></a> | `\lim_{x \to 0} \frac{\sin x}{x} = 1` |
-| <a href="https://lipen.github.io/mathwright/ru/playground/?format=tex&amp;source=%5Cmathbb%7BR%7D%5En%20%5Cto%20%5Cmathbb%7BC%7D%2C%20%5Cquad%20%5Cwidehat%7Bf%7D%20%3D%20%5Cvec%7Bv%7D"><picture><source media="(prefers-color-scheme: dark)" srcset="website/assets/readme/styles-dark.svg"><source media="(prefers-color-scheme: light)" srcset="website/assets/readme/styles-light.svg"><img src="website/assets/readme/styles-light.svg" alt="Отрендеренная формула: R в степени n отображается в C, а f с крышкой равен вектору v" width="220"></picture></a> | `\mathbb{R}^n \to \mathbb{C}, \quad \widehat{f} = \vec{v}` |
+[Откройте Playground](https://lipen.github.io/mathwright/ru/playground/), чтобы запустить WASM-движок без установки и посмотреть Math IR, Scene, метрики, предупреждения и команды Canvas.
+[Живые демо](https://lipen.github.io/mathwright/ru/demos/) показывают гидратацию SSR, потоковую отрисовку, выделение, синхронизацию с исходником, сравнение с MathML, обмен форматами, перенос display-формул и разбиваемые inline-фрагменты.
 
 ## Встраивание
-
-<p>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-rust/"><img src="website/assets/readme/badges/ru/rust.svg" alt="Rust"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/"><img src="website/assets/readme/badges/ru/cli.svg" alt="CLI"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/"><img src="website/assets/readme/badges/ru/c-abi.svg" alt="C ABI"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-cpp/"><img src="website/assets/readme/badges/ru/cpp.svg" alt="C++"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/use-desktop-viewer/"><img src="website/assets/readme/badges/ru/desktop.svg" alt="Десктоп"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/"><img src="website/assets/readme/badges/ru/browser.svg" alt="Браузер"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/#использование-из-nodejs"><img src="website/assets/readme/badges/ru/node.svg" alt="Node.js"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/"><img src="website/assets/readme/badges/ru/jvm.svg" alt="JVM"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-apple/"><img src="website/assets/readme/badges/ru/apple.svg" alt="Apple"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-android/"><img src="website/assets/readme/badges/ru/android.svg" alt="Android"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-openharmony/"><img src="website/assets/readme/badges/ru/openharmony.svg" alt="OpenHarmony"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/"><img src="website/assets/readme/badges/ru/agents.svg" alt="Агенты и MCP"></a>
-</p>
 
 Rust-фасад даёт прямой доступ к движку, а все остальные хосты оборачивают то же ядро.
 
@@ -217,99 +121,52 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-Возможности `svg` и `pdf` включены по умолчанию, `raster` добавляет PNG и RGBA, а `speech` добавляет нейтральный план `speech/1` и базовый English-рендерер.
-Для JavaScript установите нативный аддон Node.js или браузерный пакет WASM.
-
-```sh
-npm install @mathwright/core   # Нативный аддон Node.js
-npm install @mathwright/wasm   # Браузерный WASM
-```
-
-Полный список npm-пакетов, Rust-крейтов, готовых архивов и платформенных хостов смотрите на странице [Выбор пакета](https://lipen.github.io/mathwright/ru/docs/reference/packages/).
-
-### Веб-компонент
-
-Подпуть `@mathwright/wasm/element` предоставляет custom element `<mathwright-formula>` со встроенным шрифтом Latin Modern Math.
-
-- **Текстовые шрифты:** `text-font-url` принимает упорядоченную цепочку текстовых шрифтов для `\text{}` и текстовых команд, независимо от math-шрифта.
-- **Преамбула:** request-scoped атрибут `preamble` принимает ограниченные TeX-макросы.
-- **Потоковый режим:** `appendSource()`, `render()`, `getIncomplete()` и `finishStreaming()` рисуют незавершённые TeX и Typst math до строгой финальной отрисовки.
-- **Выделение:** opt-in слой `selectable` копирует канонический TeX с настраиваемым режимом `copy`.
-- **Синхронизация с исходником:** opt-in режим `source-sync` испускает `mathwright-source-hover` и `mathwright-source-pick`, а `getSourceRegions()` и `highlightSource()` связывают символы формулы с точными диапазонами TeX.
-- **Измерения:** `await formula.measure()` возвращает детерминированную геометрию `measurements/1`.
-- **Канонический TeX:** `getTeX()` возвращает канонический TeX.
-
-Импортируйте `@mathwright/wasm/element` один раз из сборщика или раздайте каталог пакета и импортируйте `./vendor/mathwright/element.js` в обычной HTML-странице.
+Возможности `svg` и `pdf` включены по умолчанию, `raster` добавляет PNG и RGBA, а `speech` добавляет план `speech/1` и базовый English-рендерер.
+Для JavaScript установите `@mathwright/core` для Node.js или `@mathwright/wasm` для браузера.
 
 ```html
 <script type="module">
-  import "./vendor/mathwright/element.js";
+  import "@mathwright/wasm/element";
 </script>
 
 <mathwright-formula display selectable source="\int_0^1 x^2\,dx"></mathwright-formula>
 ```
 
-```js
-const formula = document.createElement("mathwright-formula");
-formula.display = true;
-formula.streaming = true;
-document.body.append(formula);
+Элемент содержит Latin Modern Math и поддерживает потоковую отрисовку, выделение, синхронизацию с исходником, преамбулы запроса и `measurements/1`.
+Описание хостов, SSR и интеграции с фреймворками смотрите в [пакетах](https://lipen.github.io/mathwright/ru/docs/reference/packages/), [веб-компоненте](https://lipen.github.io/mathwright/ru/docs/how-to/use-web-component/) и [Markdown и MDX](https://lipen.github.io/mathwright/ru/docs/how-to/markdown-and-mdx/).
 
-for (const chunk of ["\\f", "rac{a+b", "}{c}"]) {
-  formula.appendSource(chunk);
-  await formula.render();
-}
-await formula.finishStreaming();
-```
+## Выходные данные
 
-### SSR и браузерный API
-
-- `@mathwright/wasm/ssr` экспортирует `renderFormulaSvg` и `renderFormulaHtml`, которые в Node отдают SVG, MathML, канонический TeX и декларативный shadow DOM, чтобы формула гидрировалась без первого запроса WASM или шрифта.
-- Полный браузерный API предоставляет `renderSvgPartial`, `layoutPartial`, `renderRgba` и `renderPdf` с opt-in опцией `pdfText`.
-- `@mathwright/wasm/slim` сохраняет все входные форматы и API SVG, MathML, draw commands и экспорта текста без PDF- и raster-бэкендов; `<mathwright-formula>` и `@mathwright/wasm/ssr` используют его внутри.
-
-### Экспорт и релизы
-
-- WASM, Node и OHOS предоставляют `exportText` для канонического TeX, UnicodeMath и OMML.
-- Rust, C ABI, C++, JVM, Android, Apple, WASM, Node, OHOS и CLI предоставляют `inlineFragments` для самодостаточных разбиваемых inline-фрагментов с промежутками и приоритетами разрывов.
-- CLI, Node, OHOS, C ABI, C++, JVM, Android и Apple отдают план `speech/1` с базовым английским текстом.
-- Кастомные фронтенды и рендереры подключаются на этапе компиляции через `NamedFrontend` и `RenderBackend`.
-- Готовые архивы shared-библиотек C и C++ для Linux x64/arm64, Windows x64, macOS x64/arm64 и OpenHarmony arm64/x64 публикуются в [GitHub Releases](https://github.com/Lipen/mathwright/releases).
-- Там же публикуются Android AAR, пакет Apple Swift XCFramework и OpenHarmony HAR.
-
-## Выходы
-
-| Выход | Для чего | Поведение |
-|---|---|---|
-| SVG | Документация, SSR и встраивание через `<img>` | Векторные контуры глифов в `currentColor` по умолчанию или resolved-цветах с `ColorMode::Resolved` |
-| PDF | Печать и вложения | Детерминированный одностраничный векторный вывод, по умолчанию только из путей. `--pdf-text` или `pdfText` добавляет слой Type3 с ToUnicode |
-| PNG / RGBA | Превью и нативные image API | Прямой sRGB RGBA8 по умолчанию с опциональной предумноженной альфой |
-| Команды отрисовки | Canvas, Path2D и холсты ArkTS | `draw-commands/1` с единицами `px` или `em`, resolved или theme-цветами, viewport и отсечением |
-| MathML Core | Доступность и семантический поиск | Presentation MathML, сериализованный напрямую из Math IR |
-| Speech plan | Screen reader и доступные превью | Нейтральное дерево `speech/1` из Math IR и опциональный базовый English-рендерер |
-| Текстовый экспорт | Копирование как TeX, диффы, уравнения Office и сценарии агентов | Детерминированный экспорт в TeX, UnicodeMath или OMML с явными записями потерь |
-| Inline-фрагменты | Укладка абзаца на стороне хоста | Самодостаточные пути, метрики, промежутки и приоритеты разрывов в `inline-fragments/1` |
+| Выход | Что даёт |
+|---|---|
+| SVG | Векторные пути глифов в `currentColor` или разрешённых цветах через `ColorMode::Resolved` |
+| PDF | Детерминированный одностраничный вектор, по умолчанию только пути, с опциональным текстовым слоем Type3 и `ToUnicode` |
+| PNG / RGBA | Прямой sRGB RGBA8 с опциональной предумноженной альфой |
+| Команды отрисовки | `draw-commands/1` для Canvas и Path2D с единицами `px` или `em`, viewport и отсечением |
+| MathML Core | Presentation MathML из Math IR для доступности и семантического поиска |
+| План речи | Нейтральное дерево `speech/1` из Math IR с опциональным базовым English-рендерером |
+| Текстовый экспорт | Детерминированные TeX, UnicodeMath или OMML с явными записями потерь |
+| Inline-фрагменты | Пути, метрики, промежутки и приоритеты разрывов `inline-fragments/1` для абзацной вёрстки хоста |
 
 Mathwright верстает одну формулу за раз.
-Опциональный `wrap-width` вместе с `display` переносит корневой display-row по верхнеуровневым отношениям, бинарным операторам и явным пробелам; `wrap-align` выбирает центрирование или выравнивание строк по левому краю, а каждый хост выставляет эти опции как `wrapWidth`/`wrapAlign`, `wrap_width`/`wrap_align` или `WrapOptions`.
-Компоновка абзацев, нумерация уравнений и документные классы остаются в хосте.
+Опциональный `wrap-width` вместе с `display` переносит корневую display-строку по верхнеуровневым отношениям, бинарным операторам и явным пробелам, а `wrap-align` выбирает центрирование или выравнивание по левому краю.
+Компоновка абзацев, нумерация уравнений и классы документов остаются в хосте.
 См. [цели рендеринга](https://lipen.github.io/mathwright/ru/docs/explanation/rendering-targets/), [руководство по PDF](https://lipen.github.io/mathwright/ru/docs/how-to/export-pdf/) и [ошибки и лимиты](https://lipen.github.io/mathwright/ru/docs/reference/errors-and-limits/).
 
 ## Входные форматы
 
 | Формат | Версия | Возможности |
 |---|---|---|
-| TeX | `tex/1` | Практическое math-подмножество с дробями, корнями, индексами, матрицами, интегралами, пределами, акцентами, растяжимыми разделителями, `\text{}`, цветами, cancel, рамками и ограниченными макросами преамбулы |
+| TeX | `tex/1` | Дроби, корни, индексы, матрицы, интегралы, пределы, акценты, растяжимые разделители, `\text{}`, цвета, cancel, рамки и ограниченные макросы преамбулы |
 | Typst math | `typst-math/1` | Дроби, корни, индексы, матрицы, cases, акценты, cancel, текст и стили |
 | MathML Core | `mathml/1` | Подмножество presentation MathML с импортом и экспортом и учётом потерь |
 | UnicodeMath | `unicodemath/1` | Компактная запись с символами математики Unicode и ASCII-совместимыми псевдонимами |
-| AsciiMath | `asciimath/1` | Базовое подмножество MathJax и ASCIIMathML: дроби, корни, индексы, матрицы, акценты и команды |
+| AsciiMath | `asciimath/1` | Базовое подмножество MathJax и ASCIIMathML с дробями, корнями, индексами, матрицами, акцентами и командами |
 | OMML | `omml/1` | Отдельные XML-фрагменты Word и Office `oMath` и `oMathPara` |
 | AST JSON | `ast-json/1` | Строгий версионированный конверт вокруг канонических узлов Math IR для программного входа |
 
-Все фронтенды разделяют диагностику, диапазоны исходника, ресурсные лимиты и один Math IR.
 AsciiMath доступен только явно и никогда не выбирается через `auto`.
-[Входные форматы](https://lipen.github.io/mathwright/ru/docs/reference/input-formats/) · [Подмножество TeX](https://lipen.github.io/mathwright/ru/docs/reference/tex-subset/) · [Подмножество Typst math](https://lipen.github.io/mathwright/ru/docs/reference/typst-math-subset/) · [Расширения](https://lipen.github.io/mathwright/ru/docs/explanation/extensions/)
+[Входные форматы](https://lipen.github.io/mathwright/ru/docs/reference/input-formats/) · [Подмножество TeX](https://lipen.github.io/mathwright/ru/docs/reference/tex-subset/) · [Подмножество Typst math](https://lipen.github.io/mathwright/ru/docs/reference/typst-math-subset/)
 
 ## Агенты и автоматизация
 
@@ -318,34 +175,12 @@ CLI и Rust API предоставляют одни и те же операци�
 Stdio-сервер `mathwright-mcp` оборачивает те же операции, ограничивает файловые пути каталогом из `MATHWRIGHT_MCP_ROOT` и по умолчанию использует профиль `untrusted`.
 Компактная карта документации для моделей лежит в [`llms.txt`](https://lipen.github.io/mathwright/llms.txt).
 
-## Проверка
-
-Репозиторий проверяет в CI детерминированные снимки Scene, SVG, PDF, PNG и команд отрисовки, совпадение подмножеств шрифтов по корпусу, детерминизм вёрстки и границы unsafe.
-Движок покрывают фаззинг, бенчмарки Criterion, модель жизненного цикла Stateright, проверки Kani для чистых предикатов и общих проб лимитов и выбранные тесты Miri.
-
-## Как Mathwright сравнивается
-
-| Проект | Основная задача | Чем отличается Mathwright |
-|---|---|---|
-| MathJax | Широкий TeX, MathML и AsciiMath через DOM-адаптеры браузера | У Mathwright нет зависимости от DOM или шрифтов браузера. Он верстает в Rust и отдаёт одну Scene в SVG, PDF, PNG, Canvas и MathML. |
-| KaTeX | Быстрый синхронный HTML- и CSS-рендеринг для веб-страниц | Mathwright это нативный движок с детерминированной геометрией вместо CSS-вёрстки и метрик шрифтов браузера. |
-| Typst | Полноценный компилятор документов с современным синтаксисом математики | Mathwright это формульный слой: одно общее IR, семь входных форматов и множество выходов для любого хоста. |
-| LaTeX и TeX | Полная вёрстка документов и экосистема макросов | Mathwright поддерживает math-mode TeX, ограниченную преамбулу и выбранные команды `amsmath` и `mathtools`, но не классы документов и пакеты. |
-| MathML Core | Веб-стандарт семантической разметки математики | Mathwright принимает и отдаёт MathML Core, а также даёт детерминированную геометрию SVG, PDF, PNG и Canvas. |
-| MathLive | Интерактивный веб-редактор формул | MathLive редактирует выражения. Mathwright верстает и рисует их за небольшим встраиваемым API. |
-
-[Подробное сравнение](https://lipen.github.io/mathwright/ru/docs/explanation/comparison/) охватывает MathJax, KaTeX, Typst, LaTeX, MathML Core и MathLive.
-
 ## Документация
 
-- [Главная документации](https://lipen.github.io/mathwright/ru/docs/) с туториалами, руководствами, справочником и объяснениями.
-- [Первая формула](https://lipen.github.io/mathwright/ru/docs/tutorials/first-formula/) и [справочник CLI](https://lipen.github.io/mathwright/ru/docs/reference/cli/) для рендеринга, инспекции и проверки формул.
-- [Живые демо](https://lipen.github.io/mathwright/ru/demos/) с научной заметкой, галереей формул, исследователем квадратного уравнения, потоковой формулой, Markdown-заметками, выделяемым текстом, синхронизацией с исходником, сравнением с MathML и обменом форматами.
-- [Примеры кода](https://lipen.github.io/mathwright/ru/docs/examples/) сопоставляют операции для CLI, Rust, C ABI, WASM, Node.js и OpenHarmony.
-- [Поверхность для агентов](https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/) и [использование из агентов](https://lipen.github.io/mathwright/ru/docs/how-to/use-mathwright-from-agents/) описывают JSON-сценарии и MCP.
-- [Архитектура](https://lipen.github.io/mathwright/ru/docs/explanation/architecture/), [детерминизм и производительность](https://lipen.github.io/mathwright/ru/docs/explanation/determinism-and-performance/), [расширения](https://lipen.github.io/mathwright/ru/docs/explanation/extensions/) и [сравнение](https://lipen.github.io/mathwright/ru/docs/explanation/comparison/) объясняют устройство и компромиссы.
-- [Встраивание в Rust](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-rust/), [C ABI](https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/), [C++](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-cpp/), [JVM](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/), [Apple](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-apple/), [Android](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-android/), [OpenHarmony](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-openharmony/), [Web и Node.js](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/), [веб-компонент](https://lipen.github.io/mathwright/ru/docs/how-to/use-web-component/) и [Markdown и MDX](https://lipen.github.io/mathwright/ru/docs/how-to/markdown-and-mdx/).
-- [MathML для доступности и учебных платформ](https://lipen.github.io/mathwright/ru/docs/how-to/use-mathml-for-accessibility-and-learning-platforms/) описывает fallback на `<math>` без JavaScript, семантику для экранных дикторов и заметки про Moodle, STACK и учебные платформы.
+- [Документация](https://lipen.github.io/mathwright/ru/docs/), [первая формула](https://lipen.github.io/mathwright/ru/docs/tutorials/first-formula/), [справочник CLI](https://lipen.github.io/mathwright/ru/docs/reference/cli/), [примеры кода](https://lipen.github.io/mathwright/ru/docs/examples/) и [поверхность для агентов](https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/).
+- Руководства по встраиванию для [Rust](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-rust/), [C ABI](https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/), [C++](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-cpp/), [JVM](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/), [Apple](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-apple/), [Android](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-android/), [OpenHarmony](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-openharmony/), [Web и Node.js](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/), [веб-компонента](https://lipen.github.io/mathwright/ru/docs/how-to/use-web-component/) и [десктопного просмотрщика](https://lipen.github.io/mathwright/ru/docs/how-to/use-desktop-viewer/).
+- [Архитектура](https://lipen.github.io/mathwright/ru/docs/explanation/architecture/), [детерминизм и производительность](https://lipen.github.io/mathwright/ru/docs/explanation/determinism-and-performance/), [расширения](https://lipen.github.io/mathwright/ru/docs/explanation/extensions/), [цели рендеринга](https://lipen.github.io/mathwright/ru/docs/explanation/rendering-targets/) и [сравнение](https://lipen.github.io/mathwright/ru/docs/explanation/comparison/).
+- [MathML для доступности](https://lipen.github.io/mathwright/ru/docs/how-to/use-mathml-for-accessibility-and-learning-platforms/) и [использование из агентов](https://lipen.github.io/mathwright/ru/docs/how-to/use-mathwright-from-agents/).
 
 [MIT](LICENSE-MIT) или [Apache-2.0](LICENSE-APACHE) · [Лицензии шрифтов](fonts/PROVENANCE.md) · [Участие в разработке](https://github.com/Lipen/mathwright/blob/master/CONTRIBUTING.md)
 
