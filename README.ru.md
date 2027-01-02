@@ -80,7 +80,7 @@ mathwright export '\frac{a+b}{c}' --to omml
 | JVM | библиотека для Java 22+ и Kotlin |
 | Apple | Swift-пакет для macOS 12+ и iOS 15+ |
 | Android | AAR с Java/Kotlin и Compose `MathBlock`, `MathText`, `MathEditor` |
-| OpenHarmony | HAR `mathwright-ohos` с N-API модулем для ArkTS |
+| OpenHarmony | HAR `mathwright-ohos` с N-API биндингами для ArkTS |
 | Веб | `@mathwright/wasm` с полным входом, `/slim`, `<mathwright-formula>` и Node SSR |
 | Node.js | нативный аддон `@mathwright/core` и бридж-пакет `mathwright` |
 | Агенты | stdio-сервер `mathwright-mcp` и JSON-конверты CLI `--json` |
