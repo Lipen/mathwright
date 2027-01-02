@@ -148,7 +148,7 @@ Use `git rebase` for integration and avoid merge commits.
 - `website/assets/formulas.tsv` drives committed formula assets, so use `just docs-render-assets` and `just check-docs-assets`.
 - The README hero uses compact composed banners `website/assets/readme/hero-light.png` and `hero-dark.png` rendered with embedded site fonts and real Mathwright formula output, and the Playground section uses `website/assets/readme/playground.png`.
 - Landing and Playground are standalone Astro routes, so update `website/scripts/check-browser.mjs` when UI behavior changes.
-- Landing quick-start code tabs animate `.mw-code__frame` to the active panel height, reserve the tallest panel height on `.mw-code` above 820px, and fit the active panel without reserved blank space on narrow screens.
+- Landing quick-start code tabs animate `.mw-code__frame` to the active panel height, keep the active note pinned to the animated bottom edge, reserve the tallest panel height on `.mw-code` above 820px, and fit the active panel without reserved blank space on narrow screens.
 - `<mathwright-formula>` and SSR browser contracts live in `website/scripts/check-element-browser.mjs`.
 - Published schemas live in `website/assets/schemas/`, and `tools/check_site_links.py`, `tools/check_i18n.py`, `tools/check_docs_versions.py` and `tools/check_llms.py` guard the site.
 
