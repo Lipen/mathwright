@@ -10,15 +10,9 @@
 
 <p>
   <a href="https://github.com/Lipen/mathwright/actions/workflows/ci.yml"><img src="https://github.com/Lipen/mathwright/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"></a>
-  <a href="https://lipen.github.io/mathwright/"><img src="https://img.shields.io/badge/site-online-2f81f7" alt="Documentation site"></a>
-  <a href="https://docs.rs/mathwright"><img src="https://img.shields.io/docsrs/mathwright" alt="docs.rs documentation"></a>
-  <a href="LICENSE-MIT"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-4c1" alt="MIT OR Apache-2.0 license"></a>
-</p>
-<p>
   <a href="https://crates.io/crates/mathwright"><img src="https://img.shields.io/crates/v/mathwright.svg" alt="crates.io version"></a>
   <a href="https://www.npmjs.com/package/@mathwright/core"><img src="https://img.shields.io/npm/v/%40mathwright%2Fcore.svg" alt="@mathwright/core npm version"></a>
   <a href="https://www.npmjs.com/package/@mathwright/wasm"><img src="https://img.shields.io/npm/v/%40mathwright%2Fwasm.svg" alt="@mathwright/wasm npm version"></a>
-  <a href="Cargo.toml"><img src="https://img.shields.io/badge/MSRV-1.88-orange" alt="Minimum supported Rust version 1.88"></a>
 </p>
 
 <p>
@@ -63,12 +57,9 @@ More in the [CLI guide](https://lipen.github.io/mathwright/docs/how-to/use-the-c
 
 ## Why Mathwright
 
-- **Font-driven layout:** OpenType `MATH` controls metrics, scripts, fractions, radicals and stretchy delimiters, with no system fallback for math glyphs.
-- **One Scene, every target:** the same `em` geometry drives SVG, PDF, PNG/RGBA, Canvas draw commands and MathML Core.
-- **Deterministic:** the same formula, font bytes, options and layout version produce byte-identical output on Linux, macOS, Windows, Android, iOS, OpenHarmony and WebAssembly.
-- **Safe for untrusted input:** `default` and `untrusted` limits profiles, source spans, structured diagnostics and per-host `capabilities/1`.
-- **Document-ready:** streaming and SSR hydration in `<mathwright-formula>`, selectable TeX, source regions, display wrapping, preambles and breakable inline fragments.
-- **Extensible:** `NamedFrontend` and `RenderBackend` plugins, with one shared core behind every host.
+- **One pipeline:** every input format lowers to Math IR, OpenType `MATH` layout gives one `em` Scene, and SVG, PDF, PNG, Canvas, MathML and `speech/1` consume that Scene.
+- **Deterministic and strict:** the same input and font bytes give byte-identical output across hosts, and math glyphs never fall back to system fonts.
+- **Ready for documents:** streaming and SSR in `<mathwright-formula>`, selectable TeX, source regions, display wrapping, bounded preambles, inline fragments, limits profiles and structured diagnostics.
 
 ## Platforms
 
@@ -100,8 +91,6 @@ The [live demos](https://lipen.github.io/mathwright/demos/) show SSR hydration, 
 
 ## Embed
 
-The Rust facade gives direct access to the engine.
-
 ```toml
 [dependencies]
 mathwright = { version = "0.13", features = ["svg", "pdf", "raster"] }
@@ -114,22 +103,18 @@ use mathwright::{Engine, LayoutOptions, RenderOptions, SvgBackend, SvgOptions, r
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut engine = Engine::new();
     let font = Arc::from(std::fs::read("fonts/latinmodern-math.otf")?);
-    let font_id = engine.register_math_font("latin-modern", font)?;
-    engine.set_default_math_font(font_id)?;
+    let id = engine.register_math_font("latin-modern", font)?;
+    engine.set_default_math_font(id)?;
     let output = engine.layout(r"\int_0^1 x^2\,dx", LayoutOptions { display: true })?;
-    let svg = render_scene(
-        &output.scene,
-        engine.fonts(),
-        SvgBackend::new(SvgOptions::default()),
-        &RenderOptions { px_per_em: 24.0, ..RenderOptions::default() },
-    )?;
+    let opts = RenderOptions { px_per_em: 24.0, ..Default::default() };
+    let svg = render_scene(&output.scene, engine.fonts(), SvgBackend::new(SvgOptions::default()), &opts)?;
     std::fs::write("formula.svg", svg)?;
     Ok(())
 }
 ```
 
 `svg` and `pdf` are enabled by default, `raster` adds PNG and RGBA, and `speech` adds the `speech/1` plan.
-For JavaScript, use `@mathwright/core` in Node.js or `@mathwright/wasm` in the browser:
+In the browser:
 
 ```html
 <script type="module">
@@ -139,25 +124,12 @@ For JavaScript, use `@mathwright/core` in Node.js or `@mathwright/wasm` in the b
 <mathwright-formula display selectable source="\int_0^1 x^2\,dx"></mathwright-formula>
 ```
 
-The element bundles Latin Modern Math and supports streaming, selection, source sync, preambles and `measurements/1`.
 See [packages](https://lipen.github.io/mathwright/docs/reference/packages/), [web component](https://lipen.github.io/mathwright/docs/how-to/use-web-component/) and [Markdown and MDX](https://lipen.github.io/mathwright/docs/how-to/markdown-and-mdx/).
 
-## Formats and outputs
+## Agents
 
-| Direction | Formats |
-|---|---|
-| Input | TeX, Typst math, MathML Core, UnicodeMath, AsciiMath, OMML, AST JSON |
-| Render | SVG, PDF, PNG/RGBA, Canvas draw commands |
-| Semantics | MathML Core, TeX, UnicodeMath, OMML, `speech/1`, inline fragments |
-
-Display wrapping with `wrap-width` and `wrap-align`, bounded TeX preambles, measurements and source regions are available across hosts.
-See [input formats](https://lipen.github.io/mathwright/docs/reference/input-formats/), [rendering targets](https://lipen.github.io/mathwright/docs/explanation/rendering-targets/) and [errors and limits](https://lipen.github.io/mathwright/docs/reference/errors-and-limits/).
-
-## Agents and automation
-
-Every CLI `--json` command returns an `agent-response/1` envelope with `ok`, `result`, `diagnostics` and `artifacts`.
-`capabilities/1` reports schemas, limits, profiles, thread model and determinism for the current host.
-`mathwright-mcp` serves the same operations over stdio, confines paths to `MATHWRIGHT_MCP_ROOT` and defaults to the `untrusted` profile.
+Every CLI `--json` command returns an `agent-response/1` envelope, and `mathwright-mcp` serves the same operations over stdio.
+`capabilities/1` reports schemas, limits and profiles for the current host.
 Models can start from [`llms.txt`](https://lipen.github.io/mathwright/llms.txt).
 
-[MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE) · [Font licenses](fonts/PROVENANCE.md) · [Contributing](https://github.com/Lipen/mathwright/blob/master/CONTRIBUTING.md)
+MIT OR Apache-2.0 · [Font licenses](fonts/PROVENANCE.md) · [Contributing](https://github.com/Lipen/mathwright/blob/master/CONTRIBUTING.md)
