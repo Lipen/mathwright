@@ -90,6 +90,20 @@ private fun CompactSelector(label: String, onClick: () -> Unit) {
     }
 }
 
+/**
+ * Decides whether clipboard text is worth loading as a formula.
+ *
+ * Plain prose (letters, digits, spaces and common punctuation) is rejected, so a
+ * copied sentence does not render as a row of italic single-letter identifiers.
+ * Anything with markup characters, operators or non-ASCII math symbols passes.
+ */
+private fun looksLikeMathFormula(text: String): Boolean {
+    if (text.length > 400) {
+        return false
+    }
+    return text.any { char -> !char.isLetterOrDigit() && char !in " \t\r\n,.!?;:'\"()-" }
+}
+
 class ConvertActivity : ComponentActivity() {
     companion object {
         const val EXTRA_FROM_TILE = "from_tile"
@@ -295,9 +309,13 @@ private fun ConvertScreen(
     LaunchedEffect(externalClipboard.value) {
         val clipboardText = externalClipboard.value
         if (fromTile && !clipboardText.isNullOrBlank() && source.isBlank()) {
-            source = clipboardText
-            previewSource = clipboardText
-            inputFormat = InputFormat.AUTO
+            if (looksLikeMathFormula(clipboardText)) {
+                source = clipboardText
+                previewSource = clipboardText
+                inputFormat = InputFormat.AUTO
+            } else {
+                actionStatus = "Clipboard text does not look like a formula"
+            }
         }
     }
 
