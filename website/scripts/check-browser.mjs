@@ -364,7 +364,7 @@ try {
     assert.equal(copyReset.title, "Copy");
 
     await page.locator("#quick-tabs [data-code-tab]").first().click();
-    await page.waitForTimeout(360);
+    await page.waitForTimeout(420);
     const shortCodeFrame = await page.evaluate(() => {
       const group = document.querySelector("#quick-tabs");
       const frame = group?.querySelector(".mw-code__frame");
@@ -374,7 +374,7 @@ try {
       };
     });
     await page.locator("#quick-tabs [data-code-tab]").nth(3).click();
-    await page.waitForTimeout(360);
+    await page.waitForTimeout(420);
     const tallCodeFrame = await page.evaluate(() => {
       const group = document.querySelector("#quick-tabs");
       const frame = group?.querySelector(".mw-code__frame");

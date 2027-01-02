@@ -148,7 +148,7 @@ const { id, label, copyLabel = "Copy", copiedLabel = "Copied", items, note } = A
       if (reducedMotion.matches || Math.abs(fromHeight - targetHeight) < 0.5) return;
       heightAnimation = frame.animate(
         [{ height: `${fromHeight}px` }, { height: `${targetHeight}px` }],
-        { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+        { duration: 360, easing: "cubic-bezier(0.4, 0, 0.2, 1)" },
       );
       heightAnimation.addEventListener("finish", () => {
         heightAnimation = null;
