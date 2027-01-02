@@ -29,7 +29,7 @@
 **Mathwright** turns math markup into deterministic layout and output.
 It parses TeX, Typst math, MathML Core, UnicodeMath, AsciiMath, OMML and AST JSON into one canonical Math IR, lays formulas out from OpenType `MATH` tables, and renders or exports from one Scene.
 The engine has no browser, LaTeX or system-font dependency.
-The neutral `speech/1` plan feeds screen readers and voice assistants.
+The neutral `speech/1` plan is designed for screen readers and voice assistants.
 
 ## Quick start
 
@@ -61,7 +61,7 @@ More in the [CLI guide](https://lipen.github.io/mathwright/docs/how-to/use-the-c
 
 - **One pipeline:** every input format lowers to Math IR, OpenType `MATH` layout gives one `em` Scene, and SVG, PDF, PNG, Canvas, MathML and `speech/1` consume that Scene.
 - **Deterministic and strict:** the same input, font bytes and options produce byte-identical output across hosts, and math glyphs never fall back to system fonts.
-- **Documents:** streaming and SSR in `<mathwright-formula>`, selectable TeX in the element, selectable PDF text, source regions, display wrapping, bounded preambles, inline fragments, limits profiles and structured diagnostics.
+- **Documents:** streaming and SSR in `<mathwright-formula>`, selectable TeX in the element, opt-in PDF text mode, source regions, display wrapping, bounded preambles, inline fragments, limits profiles and structured diagnostics.
 
 ## Platforms and integrations
 
