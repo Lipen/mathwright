@@ -33,16 +33,13 @@
 
 </div>
 
-**Mathwright** is a deterministic math layout and interchange runtime written in Rust.
-It parses TeX, Typst math, MathML Core, UnicodeMath, AsciiMath, OMML and AST JSON into one canonical Math IR, lays formulas out from the OpenType `MATH` tables in the font you provide, and renders SVG, PDF, PNG, RGBA and Canvas draw commands from one Scene.
-The same Math IR exports MathML Core, TeX, UnicodeMath, OMML and a neutral `speech/1` plan.
-The engine needs no browser, LaTeX installation, system fonts or platform font metrics.
-The same formula, font bytes, options and layout version produce byte-identical output on Linux, macOS, Windows, Android, iOS, OpenHarmony and WebAssembly.
+**Mathwright** turns math markup into deterministic layout and output.
+It parses TeX, Typst math, MathML Core, UnicodeMath, AsciiMath, OMML and AST JSON into one canonical Math IR, lays formulas out from OpenType `MATH` tables, and renders or exports from one Scene.
+The engine has no browser, LaTeX or system-font dependency.
 
 ## Quick start
 
-The `mathwright` CLI requires Rust 1.88 or newer and bundles Latin Modern Math.
-For a zero-install tour, open the [Playground](https://lipen.github.io/mathwright/playground/) or pick one of the [live demos](https://lipen.github.io/mathwright/demos/).
+Requires Rust 1.88 or newer. The CLI bundles Latin Modern Math.
 
 ```sh
 cargo install mathwright-cli --locked
@@ -61,24 +58,32 @@ mathwright export '\frac{a+b}{c}' --to omml
 </picture>
 </div>
 
-The first command renders the formula above with the bundled Latin Modern Math, and the last exports a native Office Math fragment.
-Use `--format` for `typst-math`, `mathml`, `unicodemath`, `asciimath`, `omml` or `ast-json`, `--font` for another OpenType MATH font and `--preamble` for bounded TeX macros.
-The [CLI guide](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/) covers JSON, agent output and verification commands.
+`--format` selects `typst-math`, `mathml`, `unicodemath`, `asciimath`, `omml` or `ast-json`.
+`--font` loads another OpenType MATH font and `--preamble` accepts bounded TeX macros.
+More in the [CLI guide](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/).
 
-## Features
+## Why Mathwright
 
-- **Font-driven layout:** Mathwright reads axis height, rule thickness, script scaling, delimiter variants and stretchy assembly from OpenType `MATH` data, never falls back to system fonts for math, reports missing math glyphs as typed errors and shapes `\text{}` across an ordered fallback chain.
-- **One Scene, many outputs:** layout stays in `em` units and feeds SVG, PDF, PNG and RGBA raster, Canvas draw commands and MathML Core, while TeX, UnicodeMath, OMML and `speech/1` export from the same Math IR with explicit losses.
-- **Document integration:** `<mathwright-formula>` streams unfinished TeX and Typst math, exposes deterministic `measurements/1` and source regions, offers a selectable TeX layer and hydrates server-rendered declarative shadow DOM from `@mathwright/wasm/ssr`.
-- **Deterministic and bounded:** one-thread `f64` layout gives byte-identical Scenes, the cache key covers font, preamble, limits and layout version, named `default` and `untrusted` limits profiles bound untrusted input, and every host reports structured diagnostics with source spans and `capabilities/1`.
-- **Extensible:** custom `NamedFrontend` and `RenderBackend` plugins, engine-scoped or request-scoped TeX preambles, opt-in display wrapping, and breakable `inline-fragments/1` with explicit `\nobreak` and `\allowbreak` controls.
+- **Font-driven layout:** OpenType `MATH` controls metrics, scripts, fractions, radicals and stretchy delimiters, with no system fallback for math glyphs.
+- **One Scene, every target:** the same `em` geometry drives SVG, PDF, PNG/RGBA, Canvas draw commands and MathML Core.
+- **Deterministic:** the same formula, font bytes, options and layout version produce byte-identical output on Linux, macOS, Windows, Android, iOS, OpenHarmony and WebAssembly.
+- **Safe for untrusted input:** `default` and `untrusted` limits profiles, source spans, structured diagnostics and per-host `capabilities/1`.
+- **Document-ready:** streaming and SSR hydration in `<mathwright-formula>`, selectable TeX, source regions, display wrapping, preambles and breakable inline fragments.
+- **Extensible:** `NamedFrontend` and `RenderBackend` plugins, with one shared core behind every host.
 
 ## Platforms
 
-- **Rust and tools:** the `mathwright` facade and modular workspace crates, `mathwright-cli` with bundled Latin Modern Math, `mathwright-viewer` and `mathwright-mcp`.
-- **Native hosts:** C ABI and header-only C++17 libraries with CMake and pkg-config packages, a Java 22+ JVM library for Java and Kotlin, an Apple Swift package, Android base and Compose AARs with `MathBlock`, `MathText` and `MathEditor`, and an OpenHarmony HAR for ArkTS.
-- **Web and Node.js:** `@mathwright/wasm` with full, `/slim`, `<mathwright-formula>` and Node SSR entries, plus `@mathwright/core` with the `mathwright` bridge for Node.js.
-- See [Choose a package](https://lipen.github.io/mathwright/docs/reference/packages/) for every artifact, platform and release archive.
+| Surface | Packages and artifacts |
+|---|---|
+| Rust | `mathwright` facade, workspace crates, `mathwright-cli`, `mathwright-viewer` |
+| C and C++ | C ABI library, `mathwright.h`, C++17 wrapper, CMake and pkg-config packages on [GitHub Releases](https://github.com/Lipen/mathwright/releases) |
+| JVM and Apple | Java 22+ JVM library for Java and Kotlin, Swift package for macOS 12+ and iOS 15+ |
+| Mobile | Android AARs with Java/Kotlin and Compose `MathBlock`, `MathText`, `MathEditor`, plus OpenHarmony HAR for ArkTS |
+| Web | `@mathwright/wasm` with full, `/slim`, `<mathwright-formula>` and Node SSR entries |
+| Node.js | `@mathwright/core` native addon with the `mathwright` bridge package |
+| Agents | `mathwright-mcp` stdio server and CLI `--json` envelopes |
+
+See [Choose a package](https://lipen.github.io/mathwright/docs/reference/packages/) for every artifact and platform.
 
 ## Playground
 
@@ -88,12 +93,12 @@ The [CLI guide](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/) cov
 </a>
 </div>
 
-[Open the Playground](https://lipen.github.io/mathwright/playground/) to run the WASM engine without installing anything and inspect Math IR, Scene, metrics, warnings and Canvas commands.
-The [live demos](https://lipen.github.io/mathwright/demos/) cover SSR hydration, streaming, selection, source sync, MathML comparison, format interchange, display wrapping and breakable inline fragments.
+[Open the Playground](https://lipen.github.io/mathwright/playground/) to run the WASM engine without installing anything.
+The [live demos](https://lipen.github.io/mathwright/demos/) show SSR hydration, streaming, selection, source sync, MathML comparison, format interchange, display wrapping and inline fragments.
 
 ## Embed
 
-The Rust facade gives direct access to the engine, and every other host wraps the same core.
+The Rust facade gives direct access to the engine.
 
 ```toml
 [dependencies]
@@ -109,7 +114,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let font = Arc::from(std::fs::read("fonts/latinmodern-math.otf")?);
     let font_id = engine.register_math_font("latin-modern", font)?;
     engine.set_default_math_font(font_id)?;
-
     let output = engine.layout(r"\int_0^1 x^2\,dx", LayoutOptions { display: true })?;
     let svg = render_scene(
         &output.scene,
@@ -122,8 +126,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-`svg` and `pdf` are enabled by default, `raster` adds PNG and RGBA output, and `speech` adds the `speech/1` plan and basic English renderer.
-For JavaScript, install `@mathwright/core` for Node.js or `@mathwright/wasm` for the browser.
+`svg` and `pdf` are enabled by default, `raster` adds PNG and RGBA, and `speech` adds the `speech/1` plan.
+For JavaScript, use `@mathwright/core` in Node.js or `@mathwright/wasm` in the browser:
 
 ```html
 <script type="module">
@@ -133,54 +137,32 @@ For JavaScript, install `@mathwright/core` for Node.js or `@mathwright/wasm` for
 <mathwright-formula display selectable source="\int_0^1 x^2\,dx"></mathwright-formula>
 ```
 
-The element bundles Latin Modern Math and supports streaming, selection, source sync, request-scoped preambles and `measurements/1`.
-See [packages](https://lipen.github.io/mathwright/docs/reference/packages/), [web component](https://lipen.github.io/mathwright/docs/how-to/use-web-component/) and [Markdown and MDX](https://lipen.github.io/mathwright/docs/how-to/markdown-and-mdx/) for host APIs, SSR and framework integration.
+The element bundles Latin Modern Math and supports streaming, selection, source sync, preambles and `measurements/1`.
+See [packages](https://lipen.github.io/mathwright/docs/reference/packages/), [web component](https://lipen.github.io/mathwright/docs/how-to/use-web-component/) and [Markdown and MDX](https://lipen.github.io/mathwright/docs/how-to/markdown-and-mdx/).
 
-## Outputs
+## Formats and outputs
 
-| Output | What it provides |
+| Direction | Formats |
 |---|---|
-| SVG | Vector glyph paths in `currentColor` or resolved colors through `ColorMode::Resolved` |
-| PDF | Deterministic single-page vector output, path-only by default, with an opt-in Type3 text layer and `ToUnicode` |
-| PNG / RGBA | Straight sRGB RGBA8 output with optional premultiplied alpha |
-| Draw commands | `draw-commands/1` for Canvas and Path2D with `px` or `em` units, viewport and culling |
-| MathML Core | Presentation MathML serialized from Math IR for accessibility and semantic search |
-| Speech plan | Neutral `speech/1` tree from Math IR with an optional basic English renderer |
-| Text export | Deterministic TeX, UnicodeMath or OMML with explicit loss entries |
-| Inline fragments | `inline-fragments/1` paths, metrics, gaps and break priorities for host paragraph layout |
+| Input | TeX, Typst math, MathML Core, UnicodeMath, AsciiMath, OMML, AST JSON |
+| Render | SVG, PDF, PNG/RGBA, Canvas draw commands |
+| Semantics | MathML Core, TeX, UnicodeMath, OMML, `speech/1`, inline fragments |
 
-Mathwright lays out one formula at a time.
-Opt-in `wrap-width` with `display` breaks a root display row at top-level relations, binary operators and explicit spaces, while `wrap-align` selects centered or left-aligned lines.
-Paragraph composition, equation numbering and document classes stay in the host.
-See [rendering targets](https://lipen.github.io/mathwright/docs/explanation/rendering-targets/), the [PDF guide](https://lipen.github.io/mathwright/docs/how-to/export-pdf/) and [errors and limits](https://lipen.github.io/mathwright/docs/reference/errors-and-limits/).
-
-## Input formats
-
-| Format | Version | Highlights |
-|---|---|---|
-| TeX | `tex/1` | Fractions, roots, scripts, matrices, integrals, limits, accents, stretchy delimiters, `\text{}`, colors, cancel, framing and bounded preamble macros |
-| Typst math | `typst-math/1` | Fractions, roots, scripts, matrices, cases, accents, cancel, text and styles |
-| MathML Core | `mathml/1` | Presentation MathML subset with loss-aware import and export |
-| UnicodeMath | `unicodemath/1` | Compact notation with Unicode math symbols and ASCII-compatible aliases |
-| AsciiMath | `asciimath/1` | MathJax and ASCIIMathML core subset with fractions, roots, scripts, matrices, accents and commands |
-| OMML | `omml/1` | Standalone Word and Office `oMath` and `oMathPara` XML fragments |
-| AST JSON | `ast-json/1` | Strict versioned envelope around canonical Math IR nodes for programmatic inputs |
-
-AsciiMath is explicit-only and is never selected by `auto`.
-[Input formats](https://lipen.github.io/mathwright/docs/reference/input-formats/) · [TeX subset](https://lipen.github.io/mathwright/docs/reference/tex-subset/) · [Typst math subset](https://lipen.github.io/mathwright/docs/reference/typst-math-subset/)
+Display wrapping with `wrap-width` and `wrap-align`, bounded TeX preambles, measurements and source regions are available across hosts.
+See [input formats](https://lipen.github.io/mathwright/docs/reference/input-formats/), [rendering targets](https://lipen.github.io/mathwright/docs/explanation/rendering-targets/) and [errors and limits](https://lipen.github.io/mathwright/docs/reference/errors-and-limits/).
 
 ## Agents and automation
 
-The CLI and Rust API expose the same operations, and every `--json` command returns one `agent-response/1` envelope with `ok`, `result`, `diagnostics`, `artifacts` and engine identity.
-`capabilities/1` reports public schemas, inputs, outputs, active limits, `default` and `untrusted` profiles, thread model and determinism for the current host.
-The `mathwright-mcp` stdio server wraps the same operations, confines path arguments to `MATHWRIGHT_MCP_ROOT` and defaults to the `untrusted` limits profile.
-For a compact documentation map for models, see [`llms.txt`](https://lipen.github.io/mathwright/llms.txt).
+Every CLI `--json` command returns an `agent-response/1` envelope with `ok`, `result`, `diagnostics` and `artifacts`.
+`capabilities/1` reports schemas, limits, profiles, thread model and determinism for the current host.
+`mathwright-mcp` serves the same operations over stdio, confines paths to `MATHWRIGHT_MCP_ROOT` and defaults to the `untrusted` profile.
+Models can start from [`llms.txt`](https://lipen.github.io/mathwright/llms.txt).
 
-## Documentation
+## Links
 
-- [Documentation](https://lipen.github.io/mathwright/docs/), [first formula](https://lipen.github.io/mathwright/docs/tutorials/first-formula/), [CLI reference](https://lipen.github.io/mathwright/docs/reference/cli/), [code examples](https://lipen.github.io/mathwright/docs/examples/) and [agent surface](https://lipen.github.io/mathwright/docs/reference/agent-surface/).
-- Embed guides for [Rust](https://lipen.github.io/mathwright/docs/how-to/embed-in-rust/), [C ABI](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/), [C++](https://lipen.github.io/mathwright/docs/how-to/embed-in-cpp/), [JVM](https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/), [Apple](https://lipen.github.io/mathwright/docs/how-to/embed-on-apple/), [Android](https://lipen.github.io/mathwright/docs/how-to/embed-on-android/), [OpenHarmony](https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/), [web and Node.js](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/), [web component](https://lipen.github.io/mathwright/docs/how-to/use-web-component/) and [desktop viewer](https://lipen.github.io/mathwright/docs/how-to/use-desktop-viewer/).
-- [Architecture](https://lipen.github.io/mathwright/docs/explanation/architecture/), [determinism and performance](https://lipen.github.io/mathwright/docs/explanation/determinism-and-performance/), [extensions](https://lipen.github.io/mathwright/docs/explanation/extensions/), [rendering targets](https://lipen.github.io/mathwright/docs/explanation/rendering-targets/) and [comparison](https://lipen.github.io/mathwright/docs/explanation/comparison/).
-- [MathML for accessibility](https://lipen.github.io/mathwright/docs/how-to/use-mathml-for-accessibility-and-learning-platforms/) and [use from agents](https://lipen.github.io/mathwright/docs/how-to/use-mathwright-from-agents/).
+- [Documentation](https://lipen.github.io/mathwright/docs/) · [First formula](https://lipen.github.io/mathwright/docs/tutorials/first-formula/) · [CLI reference](https://lipen.github.io/mathwright/docs/reference/cli/) · [Code examples](https://lipen.github.io/mathwright/docs/examples/) · [Agent surface](https://lipen.github.io/mathwright/docs/reference/agent-surface/)
+- [Rust](https://lipen.github.io/mathwright/docs/how-to/embed-in-rust/) · [C ABI](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/) · [C++](https://lipen.github.io/mathwright/docs/how-to/embed-in-cpp/) · [JVM](https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/) · [Apple](https://lipen.github.io/mathwright/docs/how-to/embed-on-apple/) · [Android](https://lipen.github.io/mathwright/docs/how-to/embed-on-android/) · [OpenHarmony](https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/) · [Web and Node.js](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/) · [Web component](https://lipen.github.io/mathwright/docs/how-to/use-web-component/) · [Desktop](https://lipen.github.io/mathwright/docs/how-to/use-desktop-viewer/)
+- [Architecture](https://lipen.github.io/mathwright/docs/explanation/architecture/) · [Determinism](https://lipen.github.io/mathwright/docs/explanation/determinism-and-performance/) · [Extensions](https://lipen.github.io/mathwright/docs/explanation/extensions/) · [Rendering targets](https://lipen.github.io/mathwright/docs/explanation/rendering-targets/) · [Comparison](https://lipen.github.io/mathwright/docs/explanation/comparison/)
+- [MathML accessibility](https://lipen.github.io/mathwright/docs/how-to/use-mathml-for-accessibility-and-learning-platforms/) · [Use from agents](https://lipen.github.io/mathwright/docs/how-to/use-mathwright-from-agents/)
 
 [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE) · [Font licenses](fonts/PROVENANCE.md) · [Contributing](https://github.com/Lipen/mathwright/blob/master/CONTRIBUTING.md)
