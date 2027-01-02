@@ -7,6 +7,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- Android Reader keeps the active passage in view while selecting passages or playing the article.
+
 ## [0.13.1] - 2027-01-02
 
 ### Fixed

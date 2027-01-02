@@ -22,9 +22,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.BottomSheetScaffold
@@ -238,6 +238,13 @@ private fun ReaderScreen(engine: MathwrightEngine) {
     val sheetVisible = sheetState.currentValue != SheetValue.Hidden ||
         sheetState.targetValue != SheetValue.Hidden
     val readerActive = sheetVisible || playing
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(currentIndex) {
+        if (readerActive && currentIndex in blocks.indices) {
+            listState.animateScrollToItem(currentIndex + 1)
+        }
+    }
 
     BackHandler(enabled = sheetVisible) {
         scope.launch { sheetState.hide() }
@@ -433,52 +440,60 @@ private fun ReaderScreen(engine: MathwrightEngine) {
             )
         },
     ) {
-        Column(
+        LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .background(Paper)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(top = 20.dp, bottom = if (sheetVisible) 128.dp else 32.dp),
+                .background(Paper),
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = 20.dp,
+                bottom = if (sheetVisible) 128.dp else 32.dp,
+            ),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "READER",
-                    color = Accent,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.sp,
-                )
-                Spacer(Modifier.weight(1f))
-                ReaderOpenSheetButton(
-                    onClick = {
-                        scope.launch { sheetState.partialExpand() }
-                    },
-                )
+            item {
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "READER",
+                            color = Accent,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 2.sp,
+                        )
+                        Spacer(Modifier.weight(1f))
+                        ReaderOpenSheetButton(
+                            onClick = {
+                                scope.launch { sheetState.partialExpand() }
+                            },
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "Selectable running text",
+                        color = Ink,
+                        fontSize = 27.sp,
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = 32.sp,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "A short article with inline formulas on the text baseline. " +
+                            "Long-press a formula for actions, select prose as usual, " +
+                            "or press Listen to read it aloud and pick a passage.",
+                        color = Muted,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                    )
+                    Spacer(Modifier.height(18.dp))
+                }
             }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = "Selectable running text",
-                color = Ink,
-                fontSize = 27.sp,
-                fontWeight = FontWeight.Bold,
-                lineHeight = 32.sp,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = "A short article with inline formulas on the text baseline. " +
-                    "Long-press a formula for actions, select prose as usual, " +
-                    "or press Listen to read it aloud and pick a passage.",
-                color = Muted,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-            )
-            Spacer(Modifier.height(18.dp))
 
-            blocks.forEachIndexed { index, block ->
+            itemsIndexed(blocks) { index, block ->
                 val active = readerActive && index == currentIndex
                 val blockModifier = Modifier
                     .fillMaxWidth()

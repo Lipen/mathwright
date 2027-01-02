@@ -143,7 +143,7 @@ Swipe down or tap Collapse to return to the collapsed bar.
 After Listen opens the reader, tapping a passage selects it or switches playback there whether the sheet is open or collapsed.
 Closing the sheet with Back while playback is stopped returns paragraph interactions to the normal Reader behavior.
 Before that, taps do nothing and long-press text selection works as usual.
-System Back closes the sheet before leaving the Reader screen, and the active passage is highlighted while the sheet is open or playback is active.
+System Back closes the sheet before leaving the Reader screen, and the active passage is highlighted and scrolled into view while the sheet is open or playback is active.
 `SpeechHelper.availableVoices`, `selectedVoice` and `setVoice` expose and apply those engine voices.
 `MathText(selectable = true)` wraps prose in `SelectionContainer`.
 Compose 1.11 exposes no public selection-copy hook for inline content, so formula placeholders remain actionable through `onFormulaLongClick` while formula actions provide TeX copying.
