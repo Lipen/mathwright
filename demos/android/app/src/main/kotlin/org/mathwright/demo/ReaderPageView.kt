@@ -8,6 +8,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,11 +50,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -239,10 +243,35 @@ private fun ReaderScreen(engine: MathwrightEngine) {
         sheetState.targetValue != SheetValue.Hidden
     val readerActive = sheetVisible || playing
     val listState = rememberLazyListState()
+    var scrollTarget by remember { mutableIntStateOf(0) }
+    var scrollRequest by remember { mutableIntStateOf(0) }
+    var listTopPx by remember { mutableIntStateOf(0) }
+    var sheetTopPx by remember { mutableIntStateOf(0) }
+    val sheetHandlePx = with(androidx.compose.ui.platform.LocalDensity.current) {
+        24.dp.roundToPx()
+    }
 
-    LaunchedEffect(currentIndex) {
-        if (readerActive && currentIndex in blocks.indices) {
-            listState.animateScrollToItem(currentIndex + 1)
+    LaunchedEffect(scrollRequest) {
+        if (scrollRequest == 0) return@LaunchedEffect
+        val index = scrollTarget
+        if (!readerActive || index !in blocks.indices) return@LaunchedEffect
+        withFrameNanos { }
+        val targetIndex = index + 1
+        val viewportEnd = listState.layoutInfo.viewportEndOffset
+        val visibleBottom = if (sheetVisible) {
+            (sheetTopPx - sheetHandlePx - listTopPx).coerceIn(0, viewportEnd)
+        } else {
+            viewportEnd
+        }
+        val target = listState.layoutInfo.visibleItemsInfo.firstOrNull {
+            it.index == targetIndex
+        }
+        when {
+            target == null || target.offset < 0 -> listState.animateScrollToItem(targetIndex)
+            target.offset + target.size > visibleBottom ->
+                listState.animateScrollBy(
+                    (target.offset + target.size - visibleBottom).toFloat(),
+                )
         }
     }
 
@@ -282,6 +311,8 @@ private fun ReaderScreen(engine: MathwrightEngine) {
         }
         if (token != playbackToken) return
         currentIndex = index
+        scrollTarget = index
+        scrollRequest += 1
         val block = blocks[index]
         val result = SpeechResult(block.spoken, "{}", emptyList())
         try {
@@ -396,6 +427,8 @@ private fun ReaderScreen(engine: MathwrightEngine) {
             val token = playbackToken
             speakIndex(target, token)
         } else {
+            scrollTarget = target
+            scrollRequest += 1
             status = "Passage ${target + 1} of ${blocks.size} selected"
         }
     }
@@ -408,43 +441,52 @@ private fun ReaderScreen(engine: MathwrightEngine) {
         sheetDragHandle = { BottomSheetDefaults.DragHandle(color = Border) },
         containerColor = Paper,
         sheetContent = {
-            ReaderDock(
-                blocks = blocks,
-                currentIndex = currentIndex,
-                playing = playing,
-                status = status,
-                error = error,
-                speechRate = speechRate,
-                showSpoken = showSpoken,
-                selectedVoice = selectedVoice,
-                voices = voices,
-                voicesLoading = voicesLoading,
-                speechFailed = speech.isFailed(),
-                onPlayPause = { togglePlayback() },
-                onStop = { stopPlayback() },
-                onPrevious = {
-                    if (currentIndex > 0) selectPassage(currentIndex - 1)
+            Box(
+                modifier = Modifier.onGloballyPositioned {
+                    sheetTopPx = it.positionInWindow().y.roundToInt()
                 },
-                onNext = {
-                    if (currentIndex < blocks.lastIndex) selectPassage(currentIndex + 1)
-                },
-                onToggleSpoken = { showSpoken = !showSpoken },
-                onOpenSpeedPicker = { showSpeedDialog = true },
-                onOpenVoicePicker = { showVoiceDialog = true },
-                onExpand = {
-                    scope.launch { scaffoldState.bottomSheetState.expand() }
-                },
-                onCollapse = {
-                    scope.launch { scaffoldState.bottomSheetState.partialExpand() }
-                },
-            )
+            ) {
+                ReaderDock(
+                    blocks = blocks,
+                    currentIndex = currentIndex,
+                    playing = playing,
+                    status = status,
+                    error = error,
+                    speechRate = speechRate,
+                    showSpoken = showSpoken,
+                    selectedVoice = selectedVoice,
+                    voices = voices,
+                    voicesLoading = voicesLoading,
+                    speechFailed = speech.isFailed(),
+                    onPlayPause = { togglePlayback() },
+                    onStop = { stopPlayback() },
+                    onPrevious = {
+                        if (currentIndex > 0) selectPassage(currentIndex - 1)
+                    },
+                    onNext = {
+                        if (currentIndex < blocks.lastIndex) selectPassage(currentIndex + 1)
+                    },
+                    onToggleSpoken = { showSpoken = !showSpoken },
+                    onOpenSpeedPicker = { showSpeedDialog = true },
+                    onOpenVoicePicker = { showVoiceDialog = true },
+                    onExpand = {
+                        scope.launch { scaffoldState.bottomSheetState.expand() }
+                    },
+                    onCollapse = {
+                        scope.launch { scaffoldState.bottomSheetState.partialExpand() }
+                    },
+                )
+            }
         },
     ) {
         LazyColumn(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .background(Paper),
+                .background(Paper)
+                .onGloballyPositioned {
+                    listTopPx = it.positionInWindow().y.roundToInt()
+                },
             contentPadding = PaddingValues(
                 start = 20.dp,
                 end = 20.dp,
