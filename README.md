@@ -28,7 +28,7 @@
   <a href="https://lipen.github.io/mathwright/docs/examples/">Code examples</a> ·
   <a href="https://lipen.github.io/mathwright/docs/reference/agent-surface/">Agent API</a> ·
   <a href="CHANGELOG.md">Changelog</a><br>
-  English | <a href="README.ru.md">Русский</a>
+  English | <a href="https://github.com/Lipen/mathwright/blob/master/README.ru.md">Русский</a>
 </p>
 
 </div>
@@ -157,12 +157,5 @@ Every CLI `--json` command returns an `agent-response/1` envelope with `ok`, `re
 `capabilities/1` reports schemas, limits, profiles, thread model and determinism for the current host.
 `mathwright-mcp` serves the same operations over stdio, confines paths to `MATHWRIGHT_MCP_ROOT` and defaults to the `untrusted` profile.
 Models can start from [`llms.txt`](https://lipen.github.io/mathwright/llms.txt).
-
-## Links
-
-- [Documentation](https://lipen.github.io/mathwright/docs/) · [First formula](https://lipen.github.io/mathwright/docs/tutorials/first-formula/) · [CLI reference](https://lipen.github.io/mathwright/docs/reference/cli/) · [Code examples](https://lipen.github.io/mathwright/docs/examples/) · [Agent surface](https://lipen.github.io/mathwright/docs/reference/agent-surface/)
-- [Rust](https://lipen.github.io/mathwright/docs/how-to/embed-in-rust/) · [C ABI](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/) · [C++](https://lipen.github.io/mathwright/docs/how-to/embed-in-cpp/) · [JVM](https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/) · [Apple](https://lipen.github.io/mathwright/docs/how-to/embed-on-apple/) · [Android](https://lipen.github.io/mathwright/docs/how-to/embed-on-android/) · [OpenHarmony](https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/) · [Web and Node.js](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/) · [Web component](https://lipen.github.io/mathwright/docs/how-to/use-web-component/) · [Desktop](https://lipen.github.io/mathwright/docs/how-to/use-desktop-viewer/)
-- [Architecture](https://lipen.github.io/mathwright/docs/explanation/architecture/) · [Determinism](https://lipen.github.io/mathwright/docs/explanation/determinism-and-performance/) · [Extensions](https://lipen.github.io/mathwright/docs/explanation/extensions/) · [Rendering targets](https://lipen.github.io/mathwright/docs/explanation/rendering-targets/) · [Comparison](https://lipen.github.io/mathwright/docs/explanation/comparison/)
-- [MathML accessibility](https://lipen.github.io/mathwright/docs/how-to/use-mathml-for-accessibility-and-learning-platforms/) · [Use from agents](https://lipen.github.io/mathwright/docs/how-to/use-mathwright-from-agents/)
 
 [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE) · [Font licenses](fonts/PROVENANCE.md) · [Contributing](https://github.com/Lipen/mathwright/blob/master/CONTRIBUTING.md)

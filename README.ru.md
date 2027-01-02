@@ -28,7 +28,7 @@
   <a href="https://lipen.github.io/mathwright/ru/docs/examples/">Примеры кода</a> ·
   <a href="https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/">API агентов</a> ·
   <a href="CHANGELOG.md">Changelog</a><br>
-  <a href="README.md">English</a> | Русский
+  <a href="https://github.com/Lipen/mathwright/blob/master/README.md">English</a> | Русский
 </p>
 
 </div>
@@ -157,12 +157,5 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 `capabilities/1` сообщает схемы, лимиты, профили, модель потоков и детерминизм текущего хоста.
 `mathwright-mcp` отдаёт те же операции по stdio, ограничивает пути каталогом `MATHWRIGHT_MCP_ROOT` и по умолчанию использует профиль `untrusted`.
 Модели могут начать с [`llms.txt`](https://lipen.github.io/mathwright/llms.txt).
-
-## Ссылки
-
-- [Документация](https://lipen.github.io/mathwright/ru/docs/) · [Первая формула](https://lipen.github.io/mathwright/ru/docs/tutorials/first-formula/) · [Справочник CLI](https://lipen.github.io/mathwright/ru/docs/reference/cli/) · [Примеры кода](https://lipen.github.io/mathwright/ru/docs/examples/) · [Поверхность для агентов](https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/)
-- [Rust](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-rust/) · [C ABI](https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/) · [C++](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-cpp/) · [JVM](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/) · [Apple](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-apple/) · [Android](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-android/) · [OpenHarmony](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-openharmony/) · [Web и Node.js](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/) · [Веб-компонент](https://lipen.github.io/mathwright/ru/docs/how-to/use-web-component/) · [Десктоп](https://lipen.github.io/mathwright/ru/docs/how-to/use-desktop-viewer/)
-- [Архитектура](https://lipen.github.io/mathwright/ru/docs/explanation/architecture/) · [Детерминизм](https://lipen.github.io/mathwright/ru/docs/explanation/determinism-and-performance/) · [Расширения](https://lipen.github.io/mathwright/ru/docs/explanation/extensions/) · [Цели рендеринга](https://lipen.github.io/mathwright/ru/docs/explanation/rendering-targets/) · [Сравнение](https://lipen.github.io/mathwright/ru/docs/explanation/comparison/)
-- [MathML для доступности](https://lipen.github.io/mathwright/ru/docs/how-to/use-mathml-for-accessibility-and-learning-platforms/) · [Использование из агентов](https://lipen.github.io/mathwright/ru/docs/how-to/use-mathwright-from-agents/)
 
 [MIT](LICENSE-MIT) или [Apache-2.0](LICENSE-APACHE) · [Лицензии шрифтов](fonts/PROVENANCE.md) · [Участие в разработке](https://github.com/Lipen/mathwright/blob/master/CONTRIBUTING.md)
