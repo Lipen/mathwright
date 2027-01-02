@@ -4,7 +4,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="website/assets/readme/hero-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="website/assets/readme/hero-light.png">
-    <img src="website/assets/readme/hero-light.png" alt="Mathwright landing page with the live editor rendering a quadratic formula" width="900">
+    <img src="website/assets/readme/hero-light.png" alt="Mathwright banner: Typeset once, render anywhere, with a rendered Gaussian integral" width="860">
   </picture>
 </a>
 

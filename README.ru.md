@@ -4,7 +4,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="website/assets/readme/hero-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="website/assets/readme/hero-light.png">
-    <img src="website/assets/readme/hero-light.png" alt="Главная страница Mathwright с живым редактором, отрисовавшим квадратное уравнение" width="900">
+    <img src="website/assets/readme/hero-light.png" alt="Баннер Mathwright: Typeset once, render anywhere, с формулой интеграла Гаусса" width="860">
   </picture>
 </a>
 
