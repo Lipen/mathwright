@@ -10,6 +10,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Changed
 
 - Android Reader keeps the active passage in view while selecting passages or playing the article.
+
+### Fixed
+
+- Android tile converter no longer renders plain clipboard prose as a formula and explains when the clipboard text is not a formula.
 - Landing quick-start code tabs reserve the tallest panel height while the visible card animates between samples.
 
 ## [0.13.1] - 2027-01-02
