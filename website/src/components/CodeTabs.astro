@@ -103,7 +103,9 @@ const { id, label, copyLabel = "Copy", copiedLabel = "Copied", items, note } = A
     const frameNote = frame?.querySelector<HTMLElement>(":scope > .mw-code__note") ?? null;
     let heightAnimation: Animation | null = null;
     let noteAnimation: Animation | null = null;
+    let noteFadeAnimation: Animation | null = null;
     const HEIGHT_MS = 320;
+    const NOTE_FADE_MS = 160;
     const HEIGHT_EASE = "cubic-bezier(0.45, 0, 0.25, 1)";
     const CYCLE_MS = 6200;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -135,6 +137,8 @@ const { id, label, copyLabel = "Copy", copiedLabel = "Copied", items, note } = A
       heightAnimation = null;
       noteAnimation?.cancel();
       noteAnimation = null;
+      noteFadeAnimation?.cancel();
+      noteFadeAnimation = null;
       const active = panels.find((panel) => !panel.hidden);
       if (!active) return;
       const frameStyle = getComputedStyle(frame);
@@ -161,6 +165,10 @@ const { id, label, copyLabel = "Copy", copiedLabel = "Copied", items, note } = A
           { height: `${noteHeight}px`, transform: "translateY(0px)" },
         ],
         { duration: HEIGHT_MS, easing: HEIGHT_EASE },
+      );
+      noteFadeAnimation = activeNote.animate(
+        [{ opacity: 0 }, { opacity: 1 }],
+        { duration: NOTE_FADE_MS, easing: "ease-out" },
       );
     };
 
