@@ -75,7 +75,8 @@ mathwright export '\frac{a+b}{c}' --to omml
 | Поверхность | Пакеты и артефакты |
 |---|---|
 | Rust | фасад `mathwright`, crates рабочей области, `mathwright-cli`, `mathwright-viewer` |
-| C и C++ | библиотека C ABI, `mathwright.h`, обёртка C++17, пакеты CMake и pkg-config в [GitHub Releases](https://github.com/Lipen/mathwright/releases) |
+| C | библиотека C ABI, `mathwright.h`, пакеты CMake и pkg-config в [GitHub Releases](https://github.com/Lipen/mathwright/releases) |
+| C++ | header-only обёртка `mathwright.hpp` для C++17 в архивах C ABI |
 | JVM | библиотека для Java 22+ и Kotlin |
 | Apple | Swift-пакет для macOS 12+ и iOS 15+ |
 | Android | AAR с Java/Kotlin и Compose `MathBlock`, `MathText`, `MathEditor` |
