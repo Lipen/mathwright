@@ -27,7 +27,8 @@
   <a href="https://lipen.github.io/mathwright/ru/demos/">Живые демо</a><br>
   <a href="https://lipen.github.io/mathwright/ru/docs/examples/">Примеры кода</a> ·
   <a href="https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/">API агентов</a> ·
-  <a href="CHANGELOG.md">Changelog</a>
+  <a href="CHANGELOG.md">Changelog</a><br>
+  <a href="README.md">English</a> | Русский
 </p>
 
 </div>
