@@ -99,7 +99,8 @@ mathwright export '\frac{a+b}{c}' --to omml
 mathwright = { version = "0.13", features = ["svg", "pdf", "raster"] }
 ```
 
-Фасад не содержит встроенного математического шрифта; в репозитории есть `fonts/latinmodern-math.otf`.
+Фасад не содержит встроенного математического шрифта.
+В репозитории есть `fonts/latinmodern-math.otf`.
 
 ```rust
 use std::sync::Arc;

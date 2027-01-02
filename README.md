@@ -99,7 +99,8 @@ The [live demos](https://lipen.github.io/mathwright/demos/) show SSR hydration, 
 mathwright = { version = "0.13", features = ["svg", "pdf", "raster"] }
 ```
 
-The facade does not bundle a math font; the repository ships `fonts/latinmodern-math.otf`.
+The facade does not bundle a math font.
+The repository ships `fonts/latinmodern-math.otf`.
 
 ```rust
 use std::sync::Arc;
